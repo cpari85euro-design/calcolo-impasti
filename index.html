@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calcolo impasti</title>
+<meta name="claude:search" content="Calcolatore di impasti per pizza, pane e focaccia con percentuali sulla farina totale, Pater contato come farina e panetti di pesi diversi in un solo impasto. Calcola grammi di farina, acqua, sale, olio e lievito, divide l'acqua in aggiunte (bassinage) e stima il lievito da ore e temperatura. Salva le ricette nel telefono e le copia come testo.">
+<meta name="theme-color" content="#1d1a17">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: banco del pizzaiolo, pratico, numeri grandi leggibili con le mani infarinate
+   IDEA: il cartellino di pesata appeso sopra l'impastatrice
+   PICTURE: il cartellino scuro con i grammi da pesare, enorme, in cima
+   COLOUR and TYPE: forno #1d1a17, farina #fbfaf7, pomodoro #d33a2c; Archivo stretto per i numeri
+   LAYOUT: una colonna su telefono, cartellino a destra e comandi a sinistra da 900px */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141210);--ink:light-dark(#1d1a17,#f1ede6);--mut:light-dark(#6d655c,#a59c91);--line:light-dark(#e3ddd3,#2d2925);--card:light-dark(#fff,#1d1a17);--oven:#1d1a17;--flour:#f6f2ea;--red:#d33a2c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0;font-stretch:112%;font-weight:800;text-wrap:balance}
+h2{font-size:20px;margin:0 0 12px;font-stretch:105%}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px)}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.grid{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}.slip{position:sticky;top:16px;align-self:start;order:2}}
+.slip{background:var(--oven);color:var(--flour);border-radius:14px;padding:20px 20px 16px;box-shadow:0 14px 30px -18px #000}
+.slip .tot{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid var(--red);padding-bottom:10px;margin-bottom:6px;gap:10px}
+.big{font-size:clamp(40px,9vw,60px);font-weight:800;font-stretch:80%;line-height:1;white-space:nowrap}
+.row{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px solid #3a342e;gap:10px}
+.row b{font-size:clamp(26px,6vw,34px);font-stretch:80%;font-weight:700;white-space:nowrap}
+.row small,.slip small{color:#b9ae9f;font-size:13px}
+.row.hi b{color:#ffb4a8}
+.ok{font-size:13px;margin-top:10px;color:#b9ae9f}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.f3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pz{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.3fr) 44px;gap:8px;align-items:center;margin-bottom:8px}
+.pz span{color:var(--mut)}
+button{font:inherit;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.p{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+button.x{padding:0;font-size:22px;line-height:1}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px;margin:4px 0 10px}
+.chk input{width:22px;min-height:22px;height:22px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:6px 4px;border-bottom:1px solid #3a342e;text-align:right;white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
+th{font-weight:500;color:#b9ae9f;font-size:13px}
+.est{font-size:28px;font-weight:800;font-stretch:80%}
+.rec{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.rec span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--oven);color:var(--flour);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Calcolo impasti</h1>
+    <div style="width:min(100%,240px)"><label for="preset">Partenza rapida</label>
+      <select id="preset"><option value="">Scegli…</option><option value="pizza">Pizza diretta con Pater</option><option value="teglia">Teglia / focaccia</option><option value="pane">Pane</option></select></div>
+  </div>
+  <div class="grid">
+    <aside class="slip" aria-live="polite">
+      <div class="tot"><div><small>Impasto totale</small><div class="big" id="oTot">0 g</div></div><small id="oPz" style="text-align:right"></small></div>
+      <div id="oRows"></div>
+      <div class="ok" id="oOk"></div>
+      <div id="oBas" style="margin-top:14px"></div>
+      <div class="btns"><button class="p" id="copy">Copia ricetta</button></div>
+    </aside>
+    <main>
+      <section class="sec">
+        <h2>Panetti</h2>
+        <div id="pzList"></div>
+        <div class="btns"><button id="addPz">+ Aggiungi formato</button></div>
+        <div class="f2" style="margin-top:12px"><div><label for="scarto">Scarto in vasca e banco (%)</label><input id="scarto" type="number" inputmode="decimal" step="0.5" min="0"></div></div>
+        <p class="hint">Un solo impasto per tutti i formati: es. 6 da 170 g e 4 da 375 g.</p>
+      </section>
+      <section class="sec">
+        <h2>Percentuali sulla farina totale</h2>
+        <label class="chk"><input type="checkbox" id="usePater"> Uso il Pater (conta come farina)</label>
+        <div class="f2">
+          <div><label for="pater">Pater (%)</label><input id="pater" type="number" inputmode="decimal" step="0.5"></div>
+          <div><label for="idro">Idratazione (%)</label><input id="idro" type="number" inputmode="decimal" step="1"></div>
+          <div><label for="sale">Sale (%)</label><input id="sale" type="number" inputmode="decimal" step="0.1"></div>
+          <div><label for="olio">Olio (%)</label><input id="olio" type="number" inputmode="decimal" step="0.5"></div>
+          <div><label for="liev">Lievito fresco (%)</label><input id="liev" type="number" inputmode="decimal" step="0.05"></div>
+        </div>
+        <p class="hint">Farina totale = farina + Pater = 100%. L'acqua è calcolata sulla farina totale.</p>
+      </section>
+      <section class="sec">
+        <h2>Prefermento</h2>
+        <div class="f2">
+          <div><label for="pref">Tipo</label><select id="pref"><option value="no">Nessuno (diretto)</option><option value="biga">Biga</option><option value="poolish">Poolish</option></select></div>
+          <div><label for="pP">Farina nel prefermento (%)</label><input id="pP" type="number" inputmode="decimal" step="5"></div>
+          <div><label for="pI">Idratazione prefermento (%)</label><input id="pI" type="number" inputmode="decimal" step="1"></div>
+          <div><label for="pL">Lievito sulla sua farina (%)</label><input id="pL" type="number" inputmode="decimal" step="0.05"></div>
+        </div>
+        <p class="hint">La percentuale è sulla farina totale. Il prefermento usa solo farina, il Pater va in chiusura. Il lievito di chiusura è il lievito totale meno quello del prefermento.</p>
+      </section>
+      <section class="sec">
+        <h2>Acqua a più riprese</h2>
+        <div class="f2">
+          <div><label for="idrIn">Prima acqua fino al (%)</label><input id="idrIn" type="number" inputmode="decimal" step="1"></div>
+          <div><label for="nAgg">Aggiunte successive</label><select id="nAgg"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+        </div>
+      </section>
+      <section class="sec">
+        <h2>Lievito per un tempo diverso</h2>
+        <p class="hint" style="margin:0 0 10px">Parti da una tua ricetta che funziona e cambia ore o temperatura. È una stima: il lievito raddoppia la velocità ogni 10 °C circa. Verificala sui tuoi impasti.</p>
+        <div class="f3">
+          <div><label for="rL">Tuo lievito (%)</label><input id="rL" type="number" inputmode="decimal" step="0.05"></div>
+          <div><label for="rH">a ore</label><input id="rH" type="number" inputmode="decimal" step="1"></div>
+          <div><label for="rT">a °C</label><input id="rT" type="number" inputmode="decimal" step="1"></div>
+          <div><label for="nH">Nuove ore amb.</label><input id="nH" type="number" inputmode="decimal" step="1"></div>
+          <div><label for="nT">a °C</label><input id="nT" type="number" inputmode="decimal" step="1"></div>
+          <div></div>
+          <div><label for="fH">Ore in frigo</label><input id="fH" type="number" inputmode="decimal" step="1"></div>
+          <div><label for="fT">a °C</label><input id="fT" type="number" inputmode="decimal" step="1"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <div><small style="color:var(--mut)">Lievito stimato</small><div class="est" id="est">–</div></div>
+          <button id="useEst">Usa questo valore</button>
+        </div>
+      </section>
+      <section class="sec">
+        <h2>Le mie ricette</h2>
+        <div class="f2" style="grid-template-columns:minmax(0,1fr) auto"><input id="rName" placeholder="Nome ricetta" aria-label="Nome ricetta"><button class="p" id="save">Salva</button></div>
+        <div id="recs" style="margin-top:8px"></div>
+        <p class="hint">Restano salvate in questo telefono e in questo browser.</p>
+      </section>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const PRESETS={
+  pizza:{pref:'no',pz:[[9,260]],scarto:0,usePater:true,pater:10,idro:78,sale:2.5,olio:0,liev:0.5,idrIn:60,nAgg:1},
+  teglia:{pref:'no',pz:[[2,800]],scarto:1,usePater:true,pater:10,idro:80,sale:2.5,olio:3,liev:0.6,idrIn:60,nAgg:2},
+  pane:{pref:'no',pz:[[2,500]],scarto:1,usePater:false,pater:0,idro:70,sale:2,olio:0,liev:1,idrIn:60,nAgg:1}
+};
+const PREF={biga:{pP:50,pI:45,pL:1},poolish:{pP:30,pI:100,pL:0.1}};
+const DEF={...PRESETS.pizza,pP:50,pI:45,pL:1,pz:[[6,170],[4,375]],rL:0.5,rH:24,rT:20,nH:8,nT:22,fH:0,fT:4};
+let S;
+try{S=JSON.parse(localStorage.getItem('impasti.stato'))||null}catch(e){S=null}
+S=Object.assign({},DEF,S||{});
+const FIELDS=['pref','pP','pI','pL','scarto','pater','idro','sale','olio','liev','idrIn','nAgg','rL','rH','rT','nH','nT','fH','fT'];
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
+const g=v=>(v>=100?Math.round(v):Math.round(v*10)/10).toLocaleString('it-IT')+' g';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function store(){try{localStorage.setItem('impasti.stato',JSON.stringify(S))}catch(e){}}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),1800)}
+
+function calc(){
+  const pezzi=S.pz.reduce((a,[n])=>a+num(n),0);
+  const netto=S.pz.reduce((a,[n,p])=>a+num(n)*num(p),0);
+  const tot=netto*(1+num(S.scarto)/100);
+  const pat=S.usePater?num(S.pater)/100:0;
+  const somma=1+num(S.idro)/100+num(S.sale)/100+num(S.olio)/100+num(S.liev)/100;
+  const ft=somma?tot/somma:0;
+  const r={pezzi,netto,tot,ft,pater:ft*pat,farina:ft*(1-pat),acqua:ft*num(S.idro)/100,sale:ft*num(S.sale)/100,olio:ft*num(S.olio)/100,liev:ft*num(S.liev)/100};
+  r.check=r.farina+r.pater+r.acqua+r.sale+r.olio+r.liev;
+  r.pre=S.pref&&S.pref!=='no';
+  r.pF=r.pre?Math.min(r.farina,ft*num(S.pP)/100):0;r.pA=Math.min(r.acqua,r.pF*num(S.pI)/100);r.pLv=r.pF*num(S.pL)/100;
+  r.cF=r.farina-r.pF;r.cA=r.acqua-r.pA;r.cL=Math.max(0,r.liev-r.pLv);r.lOver=r.pLv>r.liev+0.05;
+  const iIn=Math.min(num(S.idrIn),num(S.idro));
+  r.a1=Math.max(0,Math.min(r.acqua,ft*iIn/100)-r.pA);r.rest=Math.max(0,r.cA-r.a1);r.n=+S.nAgg;r.iIn=Math.max(iIn,ft?r.pA/ft*100:0);
+  return r;
+}
+function estimate(){
+  const rH=num(S.rH),nH=num(S.nH),fH=num(S.fH);
+  const eq=nH*Math.pow(2,(num(S.nT)-num(S.rT))/10)+fH*Math.pow(2,(num(S.fT)-num(S.rT))/10);
+  if(!rH||!eq)return null;
+  return num(S.rL)*rH/eq;
+}
+function render(){
+  const r=calc();
+  $('oTot').textContent=g(r.tot);
+  $('oPz').innerHTML=r.pezzi+' panetti<br>'+esc(S.pz.filter(([n,p])=>num(n)&&num(p)).map(([n,p])=>num(n)+' × '+num(p)+' g').join(' · '));
+  const rows=[['Farina',r.farina,'da pesare',1],S.usePater?['Pater',r.pater,num(S.pater)+'% farina tot.']:null,['Acqua',r.acqua,num(S.idro)+'%',1],['Sale',r.sale,num(S.sale)+'%'],num(S.olio)?['Olio',r.olio,num(S.olio)+'%']:null,['Lievito fresco',r.liev,'secco: '+g(r.liev/3)]].filter(Boolean);
+  const R=rows=>rows.map(([n,v,s,h])=>`<div class="row${h?' hi':''}"><div>${n}<br><small>${esc(s)}</small></div><b>${g(v)}</b></div>`).join('');
+  const T=t=>`<div style="margin:14px 0 2px;color:#ffb4a8;font-weight:700">${t}</div>`;
+  if(r.pre){const nm=S.pref==='biga'?'Biga':'Poolish';
+    $('oRows').innerHTML=T(nm+' · '+g(r.pF+r.pA+r.pLv))+R([['Farina',r.pF,num(S.pP)+'% farina tot.',1],['Acqua',r.pA,num(S.pI)+'% sulla sua farina',1],['Lievito fresco',r.pLv,num(S.pL)+'% sulla sua farina']])
+      +T('Chiusura')+R([['Farina',r.cF,'da pesare',1],S.usePater?['Pater',r.pater,num(S.pater)+'% farina tot.']:null,['Acqua',r.cA,'idratazione finale '+num(S.idro)+'%',1],['Sale',r.sale,num(S.sale)+'%'],num(S.olio)?['Olio',r.olio,num(S.olio)+'%']:null,['Lievito fresco',r.cL,r.lOver?'il prefermento ne ha già più del totale':'secco: '+g(r.cL/3)]].filter(Boolean));
+  }else $('oRows').innerHTML=rows.map(([n,v,s,h])=>`<div class="row${h?' hi':''}"><div>${n}<br><small>${esc(s)}</small></div><b>${g(v)}</b></div>`).join('');
+  $('oOk').textContent=(Math.abs(r.check-r.tot)<0.5?'Controllo: la somma coincide con il totale.':'Attenzione: la somma non coincide.')+' Farina totale '+g(r.ft)+(num(S.scarto)?' · impasto netto '+g(r.netto):'');
+  let b='';
+  if(r.n>0&&r.rest>0){
+    b='<table><tr><th>Acqua'+(r.pre?' in chiusura':'')+'</th><th>Grammi</th><th>Idrat. dopo</th></tr><tr><td>Subito</td><td>'+g(r.a1)+'</td><td>'+Math.round(r.iIn)+'%</td></tr>';
+    for(let i=1;i<=r.n;i++)b+=`<tr><td>Aggiunta ${i}</td><td>${g(r.rest/r.n)}</td><td>${r.ft?Math.round((r.pA+r.a1+r.rest/r.n*i)/r.ft*100):0}%</td></tr>`;
+    b+='</table><div class="ok">Aggiungi ogni parte solo quando l\'impasto ha assorbito la precedente.'+(num(S.idrIn)>num(S.idro)?' La prima acqua supera l\'idratazione finale: abbassala.':'')+'</div>';
+  }
+  $('oBas').innerHTML=b;
+  const e=estimate();$('est').textContent=e==null?'–':(Math.round(e*1000)/1000).toLocaleString('it-IT')+'%  ·  '+g(r.ft*e/100);
+  store();
+}
+function drawPz(){
+  $('pzList').innerHTML=S.pz.map(([n,p],i)=>`<div class="pz"><input data-i="${i}" data-k="0" type="number" inputmode="numeric" min="0" value="${num(n)}" aria-label="Numero panetti"><span>da</span><input data-i="${i}" data-k="1" type="number" inputmode="decimal" min="0" value="${num(p)}" aria-label="Peso panetto in grammi"><button class="x" data-del="${i}" aria-label="Togli formato">×</button></div>`).join('');
+}
+function fill(){
+  FIELDS.forEach(f=>$(f).value=S[f]);$('usePater').checked=!!S.usePater;$('pater').disabled=!S.usePater;prefUI();drawPz();render();
+}
+FIELDS.forEach(f=>$(f).addEventListener('input',e=>{S[f]=f==='nAgg'?+e.target.value:e.target.value;render()}));
+function prefUI(){['pP','pI','pL'].forEach(f=>$(f).disabled=S.pref==='no'||!S.pref)}
+$('pref').addEventListener('change',e=>{const d=PREF[e.target.value];if(d){Object.assign(S,d);fill()}});
+$('usePater').addEventListener('change',e=>{S.usePater=e.target.checked;$('pater').disabled=!S.usePater;render()});
+$('pzList').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;S.pz[+t.dataset.i][+t.dataset.k]=t.value;render()});
+$('pzList').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S.pz.splice(+d,1);if(!S.pz.length)S.pz.push([1,250]);drawPz();render()});
+$('addPz').addEventListener('click',()=>{S.pz.push([1,250]);drawPz();render()});
+$('preset').addEventListener('change',e=>{const p=PRESETS[e.target.value];if(!p)return;Object.assign(S,JSON.parse(JSON.stringify(p)));fill();e.target.value='';toast('Valori caricati')});
+$('useEst').addEventListener('click',()=>{const e=estimate();if(e==null)return;S.liev=String(Math.round(e*1000)/1000);fill();toast('Lievito aggiornato')});
+function recipes(){try{return JSON.parse(localStorage.getItem('impasti.ricette'))||[]}catch(e){return[]}}
+function drawRecs(){
+  const R=recipes();
+  $('recs').innerHTML=R.length?R.map((x,i)=>`<div class="rec"><span>${esc(x.nome)}</span><span style="display:flex;gap:6px;flex:none"><button data-load="${i}">Apri</button><button class="x" style="width:44px" data-rm="${i}" aria-label="Elimina">×</button></span></div>`).join(''):'<p class="hint">Nessuna ricetta salvata.</p>';
+}
+$('save').addEventListener('click',()=>{const nome=$('rName').value.trim()||('Impasto '+new Date().toLocaleDateString('it-IT'));const R=recipes().filter(x=>x.nome!==nome);R.unshift({nome,dati:JSON.parse(JSON.stringify(S))});try{localStorage.setItem('impasti.ricette',JSON.stringify(R));toast('Ricetta salvata')}catch(e){toast('Salvataggio non disponibile')}$('rName').value='';drawRecs()});
+$('recs').addEventListener('click',e=>{const R=recipes();const l=e.target.dataset.load,m=e.target.dataset.rm;
+  if(l!=null){Object.assign(S,DEF,R[+l].dati);fill();toast('Aperta: '+R[+l].nome)}
+  if(m!=null){R.splice(+m,1);try{localStorage.setItem('impasti.ricette',JSON.stringify(R))}catch(x){}drawRecs()}});
+$('copy').addEventListener('click',async()=>{const r=calc();
+  const t=[r.pre?((S.pref==='biga'?'Biga':'Poolish')+': farina '+g(r.pF)+', acqua '+g(r.pA)+', lievito '+g(r.pLv)+'\nChiusura:'):'','Impasto '+g(r.tot)+' ('+S.pz.filter(([n,p])=>num(n)&&num(p)).map(([n,p])=>num(n)+'×'+num(p)+' g').join(', ')+')','Farina: '+g(r.pre?r.cF:r.farina),S.usePater?'Pater: '+g(r.pater):'', 'Acqua: '+g(r.pre?r.cA:r.acqua)+' (idratazione '+num(S.idro)+'%)','Sale: '+g(r.sale),num(S.olio)?'Olio: '+g(r.olio):'','Lievito fresco: '+g(r.pre?r.cL:r.liev),r.n>0&&r.rest>0?'Acqua subito '+g(r.a1)+', poi '+r.n+' aggiunte da '+g(r.rest/r.n):''].filter(Boolean).join('\n');
+  try{await navigator.clipboard.writeText(t);toast('Ricetta copiata')}catch(e){toast('Copia non riuscita')}});
+fill();drawRecs();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
