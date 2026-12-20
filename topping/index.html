@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Topping pizza</title>
+<meta name="theme-color" content="#1d1a17">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* Stessa voce dell'app impasti: banco del pizzaiolo, numeri grandi, forno scuro e pomodoro.
+   Il cartellino scuro qui è la lista della spesa della serata. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141210);--ink:light-dark(#1d1a17,#f1ede6);--mut:light-dark(#6d655c,#a59c91);--line:light-dark(#e3ddd3,#2d2925);--card:light-dark(#fff,#1d1a17);--chip:light-dark(#f1ece4,#262220);--oven:#1d1a17;--flour:#f6f2ea;--red:#d33a2c;--basil:#3f7d3a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0;font-stretch:112%;font-weight:800}
+h2{font-size:19px;margin:0 0 10px;font-stretch:105%}
+h3{font-size:15px;margin:14px 0 6px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(14px,3vw,36px) max(4vw,14px) 90px}
+.top{display:flex;gap:12px;align-items:end;justify-content:space-between;margin-bottom:12px}
+.top a{color:var(--mut);font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 0;margin-bottom:12px;border-bottom:1px solid var(--line)}
+nav button{font-weight:700}
+nav button[aria-selected=true]{background:var(--oven);color:var(--flour);border-color:var(--oven)}
+.badge[hidden]{display:none}.badge{display:inline-block;min-width:22px;padding:0 6px;margin-left:4px;border-radius:11px;background:var(--red);color:#fff;font-size:13px;line-height:22px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+button{font:inherit;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.p{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+button.s{min-height:36px;padding:4px 10px;font-size:14px}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.f3{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:38px;padding:6px 12px;border-radius:19px;background:var(--chip);border:1px solid transparent;font-size:15px}
+.chip[aria-pressed=true]{background:var(--basil);color:#fff;font-weight:600}
+.chip.pan[aria-pressed=true]{background:#7a6f63}
+.res{border-bottom:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start}
+.res b{font-size:17px}
+.res .ing{grid-column:1;font-size:14px;color:var(--mut)}
+.res .meta{grid-column:1;font-size:13px;color:var(--mut)}
+.res .add{grid-row:1/span 3;grid-column:2;align-self:center}
+.res .miss{color:var(--red);font-weight:600}
+.res .gr{grid-column:1/-1;font-size:14px;background:var(--chip);border-radius:8px;padding:8px 10px;margin-top:4px}
+.res .gr div{display:flex;justify-content:space-between;gap:8px}
+.slip{background:var(--oven);color:var(--flour);border-radius:14px;padding:16px;box-shadow:0 14px 30px -18px #000;margin-bottom:14px}
+.slip h2{color:var(--flour);display:flex;justify-content:space-between;border-bottom:3px solid var(--red);padding-bottom:8px}
+.li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px solid #3a342e}
+.li>span{flex:1 1 auto}.li b{flex:none;font-size:clamp(22px,5.5vw,28px);font-stretch:80%;white-space:nowrap}
+.li small,.slip .hint{color:#b9ae9f}
+.li.pan{opacity:.65}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.pl .ing{font-size:14px;color:var(--mut)}
+.qty{display:flex;align-items:center;gap:4px}
+.qty b{min-width:30px;text-align:center;font-size:22px;font-stretch:80%}
+.qty button{width:40px;padding:0;font-size:22px}
+.pl .act{grid-column:1/-1;display:flex;gap:6px}
+.empty{color:var(--mut);padding:10px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--oven);color:var(--flour);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+@media(min-width:900px){#t-serata.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:18px;align-items:start}#t-serata .slip{position:sticky;top:70px;order:2}}
+.tab{display:none}.tab.on{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><h1>Topping pizza</h1><a href="../">App impasti</a></div>
+<nav role="tablist">
+<button role="tab" data-t="comprato" aria-selected="true">Ho comprato</button>
+<button role="tab" data-t="serata">Serata<span class="badge" id="nb" hidden></span></button>
+<button role="tab" data-t="menu">Menu</button>
+</nav>
+
+<section class="tab on" id="t-comprato">
+<div class="sec">
+<h2>Cosa hai in casa?</h2>
+<p class="hint" style="margin-top:0">Tocca gli ingredienti. In grigio la dispensa, che conto come sempre disponibile.</p>
+<div id="have"></div>
+<div class="btns"><button class="s" id="clrHave">Azzera</button></div>
+</div>
+<div class="sec">
+<h2 id="canT">Pizze che puoi fare</h2>
+<div id="canFilt" class="chips" style="margin-bottom:6px"></div>
+<div id="can"></div>
+<h3 id="nearT">Ti manca un ingrediente</h3>
+<div id="near"></div>
+</div>
+</section>
+
+<section class="tab" id="t-serata">
+<div>
+<div class="sec">
+<h2>La serata</h2>
+<div class="f3">
+<div><label for="tipo">Tipo</label><select id="tipo"><option value="0">Napoletana</option><option value="1">Romana</option><option value="2">Teglia 30x40</option></select></div>
+<div><label for="npz" id="nlab">N° pizze</label><input id="npz" type="number" inputmode="numeric" min="1" max="200" value="10"></div>
+<div><label for="nvar">Gusti diversi</label><input id="nvar" type="number" inputmode="numeric" min="1" max="20" value="4"></div>
+</div>
+<label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--ink);font-size:15px"><input type="checkbox" id="onlyHave" style="width:22px;min-height:22px;height:22px"> Solo con quello che ho comprato</label>
+<div class="btns"><button class="p" id="prop">Proponimi le pizze</button><button id="clrPlan">Svuota</button></div>
+<p class="hint">La proposta preferisce pizze che condividono ingredienti, così compri meno roba diversa e sprechi meno.</p>
+</div>
+<div class="sec"><h2>Pizze della serata <span id="tot" style="color:var(--mut);font-weight:500"></span></h2><div id="plan"></div></div>
+</div>
+<div class="slip">
+<h2><span>Lista della spesa</span><span id="slipTipo" style="font-weight:500;font-size:15px"></span></h2>
+<div class="f2" style="margin:6px 0 4px"><div><label for="marg" style="color:#b9ae9f">Margine scarto %</label><input id="marg" type="number" inputmode="numeric" min="0" max="50" value="10"></div><div style="align-self:end"><button id="copy" style="width:100%">Copia lista</button></div></div>
+<div id="shop"></div>
+<p class="hint">Grammature stimate per ingrediente base, non dichiarate dalle pizzerie. Da tarare sulle tue pizze.</p>
+</div>
+</section>
+
+<section class="tab" id="t-menu">
+<div class="sec">
+<div class="f2">
+<div><label for="q">Cerca nome o ingrediente</label><input id="q" type="search" placeholder="es. friarielli, diavola"></div>
+<div><label for="cat">Categoria</label><select id="cat"><option value="">Tutte</option></select></div>
+</div>
+<div class="chips" id="stF" style="margin-top:10px"></div>
+</div>
+<div class="sec"><div class="hint" id="mcount" style="margin:0 0 4px"></div><div id="menu"></div><div class="btns"><button id="more" hidden>Mostra altre</button></div></div>
+</section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="data.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const short=n=>n.split(' (')[0];
+const PANTRY=new Set(['Olio EVO','Aglio','Erbe aromatiche','Spezie e sale'].map(n=>B.findIndex(b=>b[0]===n)));
+const ALTRO=B.findIndex(b=>b[0]==='Altro');
+const TIPI=['Napoletana','Romana','Teglia'];
+const st=Object.assign({have:[0,1],plan:[],tipo:0,npz:10,nvar:4,marg:10,only:false},JSON.parse(localStorage.getItem('topping')||'{}'));
+const save=()=>localStorage.setItem('topping',JSON.stringify(st));
+const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='text')e.textContent=v;else if(x.startsWith('on'))e.addEventListener(x.slice(2),v);else e.setAttribute(x,v)}for(const c of k)if(c!=null)e.append(c);return e};
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,1600)}
+
+// Raggruppa le pizze con gli stessi ingredienti base: una riga, il nome più frequente, gli altri come "anche"
+function groups(list){
+  const m=new Map();
+  for(const i of list){const p=P[i];const k=p[4].filter(b=>!PANTRY.has(b)).sort((a,b)=>a-b).join(',');
+    if(!m.has(k))m.set(k,{ids:[],n:0});const g=m.get(k);g.ids.push(i);g.n+=p[5]}
+  const out=[...m.values()];
+  for(const g of out)g.ids.sort((a,b)=>P[b][5]-P[a][5]);
+  return out.sort((a,b)=>b.n-a.n||P[a.ids[0]][4].length-P[b.ids[0]][4].length);
+}
+const haveSet=()=>{const s=new Set(st.have);PANTRY.forEach(x=>s.add(x));return s};
+const missing=(p,h)=>p[4].filter(b=>!h.has(b));
+
+function pizzaRow(g,extra){
+  const p=P[g.ids[0]];
+  const names=[...new Set(g.ids.map(i=>P[i][0]))];
+  const row=el('div',{class:'res'});
+  const nm=el('b',{},names[0]);
+  const ing=el('div',{class:'ing'},p[3]);
+  const meta=el('div',{class:'meta'},`${C[p[2]]} · ${S[p[1]]} · in ${g.n} menu`+(names.length>1?` · anche: ${names.slice(1,4).join(', ')}${names.length>4?'…':''}`:''));
+  const add=el('button',{class:'s add',onclick:e=>{e.stopPropagation();addPlan(g.ids[0])}},'+ Serata');
+  row.append(nm,add,ing,meta);
+  if(extra)row.append(extra);
+  row.addEventListener('click',()=>{const o=row.querySelector('.gr');if(o){o.remove();return}
+    const t=+st.tipo,gr=el('div',{class:'gr'},el('div',{},el('span',{text:'Grammi per '+(t==2?'teglia':'pizza')+' ('+TIPI[t]+')'})));
+    for(const b of p[4])gr.append(el('div',{},el('span',{text:short(B[b][0])}),el('span',{text:B[b][2+t]+' g'})));
+    row.append(gr)});
+  return row;
+}
+
+// 1. Ho comprato
+let canCat='';
+function renderHave(){
+  const box=$('have');box.replaceChildren();
+  const byG=new Map();B.forEach((b,i)=>{if(i===ALTRO)return;if(!byG.has(b[1]))byG.set(b[1],[]);byG.get(b[1]).push(i)});
+  const h=new Set(st.have);
+  for(const[g,ids]of byG){
+    box.append(el('h3',{},g));const c=el('div',{class:'chips'});
+    for(const i of ids){const pan=PANTRY.has(i);
+      c.append(el('button',{class:'chip'+(pan?' pan':''),'aria-pressed':String(pan||h.has(i)),title:B[i][0],onclick:()=>{if(pan)return;const k=st.have.indexOf(i);k<0?st.have.push(i):st.have.splice(k,1);save();renderHave();renderCan()}},short(B[i][0])))}
+    box.append(c)}
+}
+function renderCan(){
+  const h=haveSet();const ok=[],near=[];
+  P.forEach((p,i)=>{if(canCat!==''&&p[2]!=canCat)return;const m=missing(p,h);if(!m.length)ok.push(i);else if(m.length===1&&m[0]!==ALTRO)near.push(i)});
+  const go=groups(ok),gn=groups(near);
+  $('canT').textContent=`Pizze che puoi fare (${go.length})`;
+  const can=$('can');can.replaceChildren();
+  if(!go.length)can.append(el('div',{class:'empty'},'Nessuna pizza completa. Aggiungi qualche ingrediente.'));
+  go.slice(0,60).forEach(g=>can.append(pizzaRow(g)));
+  if(go.length>60)can.append(el('div',{class:'empty'},`…e altre ${go.length-60}. Filtra per categoria.`));
+  $('nearT').textContent=`Ti manca un ingrediente (${gn.length})`;
+  const nr=$('near');nr.replaceChildren();
+  gn.slice(0,30).forEach(g=>{const m=missing(P[g.ids[0]],h)[0];nr.append(pizzaRow(g,el('div',{class:'meta miss'},'Manca: '+short(B[m][0]))))});
+}
+function renderCanFilt(){const f=$('canFilt');f.replaceChildren();
+  [['','Tutte'],...C.map((c,i)=>[String(i),c])].forEach(([v,t])=>f.append(el('button',{class:'chip','aria-pressed':String(canCat===v),onclick:()=>{canCat=v;renderCanFilt();renderCan()}},t)))}
+$('clrHave').onclick=()=>{st.have=[];save();renderHave();renderCan()};
+
+// 2. Serata
+function addPlan(i){const x=st.plan.find(r=>r.i===i);if(x)x.q++;else st.plan.push({i,q:1});save();renderPlan();toast('Aggiunta: '+P[i][0])}
+function pool(){
+  const t=+st.tipo,h=haveSet();
+  return P.map((p,i)=>i).filter(i=>{const p=P[i];if(![0,1,5].includes(p[2]))return false;
+    if(!(p[1]===3||p[1]===t||(t===2&&p[1]===2)))return false;
+    if(st.only&&missing(p,h).length)return false;return true});
+}
+function pick(cands,chosen,cat){
+  const used=new Set();chosen.forEach(i=>P[i][4].forEach(b=>used.add(b)));
+  const gs=groups(cands.filter(i=>(cat==null||(cat===0?P[i][2]===0:P[i][2]!==0))&&!chosen.some(c=>P[c][0].toLowerCase()===P[i][0].toLowerCase())));
+  let best=null,bs=-1e9;
+  for(const g of gs){const p=P[g.ids[0]];let sh=0,nw=0;
+    for(const b of p[4]){if(PANTRY.has(b))continue;used.has(b)?sh++:nw++}
+    if(chosen.length&&!nw)continue;
+    const s=Math.log(1+g.n)*(.6+Math.random())+(chosen.length?.7*sh-.5*nw:-.3*nw);
+    if(s>bs){bs=s;best=g.ids[0]}}
+  return best;
+}
+function propose(){
+  const cands=pool();const n=Math.max(1,+st.npz||1),v=Math.min(Math.max(1,+st.nvar||1),n);
+  const ch=[];const nRed=Math.ceil(v*.6);
+  for(let k=0;k<v;k++){let x=pick(cands,ch,k<nRed?0:1);if(x==null)x=pick(cands,ch,null);if(x==null)break;ch.push(x)}
+  if(!ch.length){toast('Nessuna pizza possibile con questi filtri');return}
+  st.plan=ch.map((i,k)=>({i,q:Math.floor(n/ch.length)+(k<n%ch.length?1:0)}));save();renderPlan();
+}
+function renderPlan(){
+  const box=$('plan');box.replaceChildren();const t=+st.tipo;
+  const tot=st.plan.reduce((a,r)=>a+r.q,0);
+  $('tot').textContent=tot?`· ${tot} ${t==2?'teglie':'pizze'}`:'';
+  $('nb').hidden=!tot;$('nb').textContent=tot;
+  $('nlab').textContent=t==2?'N° teglie':'N° pizze';$('slipTipo').textContent=TIPI[t];
+  if(!st.plan.length)box.append(el('div',{class:'empty'},'Vuota. Premi "Proponimi le pizze" oppure aggiungile da "Ho comprato" o dal Menu.'));
+  st.plan.forEach((r,k)=>{const p=P[r.i];
+    const q=el('div',{class:'qty'},el('button',{'aria-label':'meno',onclick:()=>{r.q>1?r.q--:st.plan.splice(k,1);save();renderPlan()}},'−'),el('b',{},String(r.q)),el('button',{'aria-label':'più',onclick:()=>{r.q++;save();renderPlan()}},'+'));
+    const act=el('div',{class:'act'},el('button',{class:'s',onclick:()=>{const others=st.plan.filter((_,j)=>j!==k).map(x=>x.i);const x=pick(pool().filter(i=>i!==r.i&&P[i][0]!==p[0]),others,p[2]===0?0:1);if(x!=null){r.i=x;save();renderPlan()}else toast('Nessuna alternativa')}},'Cambia'),el('button',{class:'s',onclick:()=>{st.plan.splice(k,1);save();renderPlan()}},'Togli'));
+    box.append(el('div',{class:'pl'},el('div',{},el('b',{},p[0]),el('div',{class:'ing'},p[3])),q,act))});
+  renderShop();
+}
+function fmt(g,b){if(B[b][0]==='Olio EVO')return g>=1000?(g/1000).toFixed(1).replace('.',',')+' l':g+' ml';return g>=1000?(g/1000).toFixed(2).replace('.',',')+' kg':g+' g'}
+function shopList(){
+  const t=+st.tipo,m=1+(+st.marg||0)/100,need=new Map();
+  for(const r of st.plan)for(const b of P[r.i][4])need.set(b,(need.get(b)||0)+B[b][2+t]*r.q);
+  return [...need].map(([b,g])=>[b,Math.ceil(g*m/10)*10]).sort((a,b)=>PANTRY.has(a[0])-PANTRY.has(b[0])||b[1]-a[1]);
+}
+function renderShop(){
+  const box=$('shop');box.replaceChildren();const L=shopList();
+  if(!L.length){box.append(el('div',{class:'hint'},'La lista appare quando aggiungi pizze.'));return}
+  const h=new Set(st.have);
+  for(const[b,g]of L){const pan=PANTRY.has(b);
+    box.append(el('div',{class:'li'+(pan?' pan':'')},el('span',{},short(B[b][0]),el('br'),el('small',{},(pan?'dispensa':h.has(b)?'già comprato: controlla la quantità':'')+(B[b][5]?(pan||h.has(b)?' · ':'')+B[b][5]:''))),el('b',{},fmt(g,b))))}
+}
+$('copy').onclick=()=>{const t=+st.tipo;const L=shopList();if(!L.length)return;
+  const txt=`Serata ${TIPI[t]}: `+st.plan.map(r=>`${r.q}× ${P[r.i][0]}`).join(', ')+'\n\nSpesa (+'+(+st.marg||0)+'% scarto):\n'+L.map(([b,g])=>`- ${short(B[b][0])}: ${fmt(g,b)}`).join('\n');
+  navigator.clipboard.writeText(txt).then(()=>toast('Lista copiata'),()=>toast('Copia non riuscita'))};
+for(const[id,k]of[['tipo','tipo'],['npz','npz'],['nvar','nvar'],['marg','marg']]){$(id).value=st[k];$(id).addEventListener('input',()=>{st[k]=$(id).value;save();renderPlan()})}
+$('onlyHave').checked=st.only;$('onlyHave').onchange=()=>{st.only=$('onlyHave').checked;save()};
+$('prop').onclick=propose;$('clrPlan').onclick=()=>{st.plan=[];save();renderPlan()};
+
+// 3. Menu
+let mSt='',lim=50;
+C.forEach((c,i)=>$('cat').append(el('option',{value:i},c)));
+function renderStF(){const f=$('stF');f.replaceChildren();[['','Tutti gli stili'],...S.map((s,i)=>[String(i),s])].forEach(([v,t])=>f.append(el('button',{class:'chip','aria-pressed':String(mSt===v),onclick:()=>{mSt=v;lim=50;renderStF();renderMenu()}},t)))}
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function renderMenu(){
+  const q=norm($('q').value.trim()),c=$('cat').value;
+  const ids=P.map((p,i)=>i).filter(i=>{const p=P[i];if(mSt!==''&&p[1]!=mSt)return false;if(c!==''&&p[2]!=c)return false;
+    if(q)return q.split(/\s+/).every(w=>norm(p[0]+' '+p[3]).includes(w));return true});
+  const gs=groups(ids);$('mcount').textContent=`${gs.length} pizze`;
+  const box=$('menu');box.replaceChildren();gs.slice(0,lim).forEach(g=>box.append(pizzaRow(g)));
+  $('more').hidden=gs.length<=lim;
+}
+$('q').addEventListener('input',()=>{lim=50;renderMenu()});$('cat').onchange=()=>{lim=50;renderMenu()};
+$('more').onclick=()=>{lim+=50;renderMenu()};
+
+// Tab
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='t-'+b.dataset.t));scrollTo(0,0)});
+
+renderHave();renderCanFilt();renderCan();renderPlan();renderStF();renderMenu();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
