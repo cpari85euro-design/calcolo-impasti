@@ -79,7 +79,8 @@ button.s{min-height:36px;padding:4px 10px;font-size:14px}
 <section class="tab on" id="t-comprato">
 <div class="sec">
 <h2>Cosa hai in casa?</h2>
-<p class="hint" style="margin-top:0">Tocca gli ingredienti. In grigio la dispensa, che conto come sempre disponibile.</p>
+<p class="hint" style="margin-top:0">Tocca gli ingredienti. In grigio la dispensa (olio, basilico, origano, aglio, sale, pepe…), che conto come sempre disponibile.</p>
+<input id="hq" type="search" placeholder="Cerca ingrediente, es. gorgonzola" style="margin-top:8px">
 <div id="have"></div>
 <div class="btns"><button class="s" id="clrHave">Azzera</button></div>
 </div>
@@ -131,25 +132,31 @@ button.s{min-height:36px;padding:4px 10px;font-size:14px}
 <script>
 const $=id=>document.getElementById(id);
 const short=n=>n.split(' (')[0];
-const PANTRY=new Set(['Olio EVO','Aglio','Erbe aromatiche','Spezie e sale'].map(n=>B.findIndex(b=>b[0]===n)));
-const ALTRO=B.findIndex(b=>b[0]==='Altro');
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const PANTRY=new Set(PAN);
+const ALTRO=-1;
+const SUB=new Map();FAM.forEach(f=>f.forEach(a=>SUB.set(a,f.filter(b=>b!==a))));
+const REP=new Map();FAM.forEach(f=>f.forEach(a=>REP.set(a,f[0])));
 const TIPI=['Napoletana','Romana','Teglia'];
-const st=Object.assign({have:[0,1],plan:[],tipo:0,npz:10,nvar:4,marg:10,only:false},JSON.parse(localStorage.getItem('topping')||'{}'));
-const save=()=>localStorage.setItem('topping',JSON.stringify(st));
+const MOZ=B.findIndex(b=>b[0].startsWith('Mozzarella /')),POM=B.findIndex(b=>b[0].startsWith('Pomodoro (pelati'));
+const st=Object.assign({have:[MOZ,POM],plan:[],tipo:0,npz:10,nvar:4,marg:10,only:false},JSON.parse(localStorage.getItem('topping2')||'{}'));
+const save=()=>localStorage.setItem('topping2',JSON.stringify(st));
 const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='text')e.textContent=v;else if(x.startsWith('on'))e.addEventListener(x.slice(2),v);else e.setAttribute(x,v)}for(const c of k)if(c!=null)e.append(c);return e};
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,1600)}
 
 // Raggruppa le pizze con gli stessi ingredienti base: una riga, il nome più frequente, gli altri come "anche"
 function groups(list){
   const m=new Map();
-  for(const i of list){const p=P[i];const k=p[4].filter(b=>!PANTRY.has(b)).sort((a,b)=>a-b).join(',');
+  for(const i of list){const p=P[i];const k=[...new Set(p[4].filter(b=>!PANTRY.has(b)).map(b=>REP.get(b)??b))].sort((a,b)=>a-b).join(',');
     if(!m.has(k))m.set(k,{ids:[],n:0});const g=m.get(k);g.ids.push(i);g.n+=p[5]}
   const out=[...m.values()];
   for(const g of out)g.ids.sort((a,b)=>P[b][5]-P[a][5]);
   return out.sort((a,b)=>b.n-a.n||P[a.ids[0]][4].length-P[b.ids[0]][4].length);
 }
 const haveSet=()=>{const s=new Set(st.have);PANTRY.forEach(x=>s.add(x));return s};
-const missing=(p,h)=>p[4].filter(b=>!h.has(b));
+const okB=(b,h)=>h.has(b)||(SUB.get(b)||[]).some(x=>h.has(x));
+const missing=(p,h)=>p[4].filter(b=>!okB(b,h));
+const subs=(p,h)=>p[4].filter(b=>!h.has(b)&&okB(b,h)).map(b=>short(B[b][0])+' → '+short(B[(SUB.get(b)).find(x=>h.has(x))][0]));
 
 function pizzaRow(g,extra){
   const p=P[g.ids[0]];
@@ -171,23 +178,24 @@ function pizzaRow(g,extra){
 // 1. Ho comprato
 let canCat='';
 function renderHave(){
-  const box=$('have');box.replaceChildren();
+  const box=$('have');box.replaceChildren();const fq=norm($('hq').value.trim());
   const byG=new Map();B.forEach((b,i)=>{if(i===ALTRO)return;if(!byG.has(b[1]))byG.set(b[1],[]);byG.get(b[1]).push(i)});
   const h=new Set(st.have);
   for(const[g,ids]of byG){
+    const vis=ids.filter(i=>!fq||norm(B[i][0]).includes(fq));if(!vis.length)continue;
     box.append(el('h3',{},g));const c=el('div',{class:'chips'});
-    for(const i of ids){const pan=PANTRY.has(i);
+    for(const i of vis){const pan=PANTRY.has(i);
       c.append(el('button',{class:'chip'+(pan?' pan':''),'aria-pressed':String(pan||h.has(i)),title:B[i][0],onclick:()=>{if(pan)return;const k=st.have.indexOf(i);k<0?st.have.push(i):st.have.splice(k,1);save();renderHave();renderCan()}},short(B[i][0])))}
     box.append(c)}
 }
 function renderCan(){
   const h=haveSet();const ok=[],near=[];
-  P.forEach((p,i)=>{if(canCat!==''&&p[2]!=canCat)return;const m=missing(p,h);if(!m.length)ok.push(i);else if(m.length===1&&m[0]!==ALTRO)near.push(i)});
+  P.forEach((p,i)=>{if(canCat!==''&&p[2]!=canCat)return;const m=missing(p,h);if(!m.length)ok.push(i);else if(m.length===1)near.push(i)});
   const go=groups(ok),gn=groups(near);
   $('canT').textContent=`Pizze che puoi fare (${go.length})`;
   const can=$('can');can.replaceChildren();
   if(!go.length)can.append(el('div',{class:'empty'},'Nessuna pizza completa. Aggiungi qualche ingrediente.'));
-  go.slice(0,60).forEach(g=>can.append(pizzaRow(g)));
+  go.slice(0,60).forEach(g=>{const sb=subs(P[g.ids[0]],h);can.append(pizzaRow(g,sb.length?el('div',{class:'meta'},'Con sostituto: '+sb.join(', ')):null))});
   if(go.length>60)can.append(el('div',{class:'empty'},`…e altre ${go.length-60}. Filtra per categoria.`));
   $('nearT').textContent=`Ti manca un ingrediente (${gn.length})`;
   const nr=$('near');nr.replaceChildren();
@@ -195,6 +203,7 @@ function renderCan(){
 }
 function renderCanFilt(){const f=$('canFilt');f.replaceChildren();
   [['','Tutte'],...C.map((c,i)=>[String(i),c])].forEach(([v,t])=>f.append(el('button',{class:'chip','aria-pressed':String(canCat===v),onclick:()=>{canCat=v;renderCanFilt();renderCan()}},t)))}
+$('hq').addEventListener('input',renderHave);
 $('clrHave').onclick=()=>{st.have=[];save();renderHave();renderCan()};
 
 // 2. Serata
@@ -247,7 +256,7 @@ function renderShop(){
   if(!L.length){box.append(el('div',{class:'hint'},'La lista appare quando aggiungi pizze.'));return}
   const h=new Set(st.have);
   for(const[b,g]of L){const pan=PANTRY.has(b);
-    box.append(el('div',{class:'li'+(pan?' pan':'')},el('span',{},short(B[b][0]),el('br'),el('small',{},(pan?'dispensa':h.has(b)?'già comprato: controlla la quantità':'')+(B[b][5]?(pan||h.has(b)?' · ':'')+B[b][5]:''))),el('b',{},fmt(g,b))))}
+    box.append(el('div',{class:'li'+(pan?' pan':'')},el('span',{},short(B[b][0]),el('br'),el('small',{},(pan?'dispensa':h.has(b)?'già comprato: controlla la quantità':''))),el('b',{},fmt(g,b))))}
 }
 $('copy').onclick=()=>{const t=+st.tipo;const L=shopList();if(!L.length)return;
   const txt=`Serata ${TIPI[t]}: `+st.plan.map(r=>`${r.q}× ${P[r.i][0]}`).join(', ')+'\n\nSpesa (+'+(+st.marg||0)+'% scarto):\n'+L.map(([b,g])=>`- ${short(B[b][0])}: ${fmt(g,b)}`).join('\n');
@@ -260,7 +269,6 @@ $('prop').onclick=propose;$('clrPlan').onclick=()=>{st.plan=[];save();renderPlan
 let mSt='',lim=50;
 C.forEach((c,i)=>$('cat').append(el('option',{value:i},c)));
 function renderStF(){const f=$('stF');f.replaceChildren();[['','Tutti gli stili'],...S.map((s,i)=>[String(i),s])].forEach(([v,t])=>f.append(el('button',{class:'chip','aria-pressed':String(mSt===v),onclick:()=>{mSt=v;lim=50;renderStF();renderMenu()}},t)))}
-const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function renderMenu(){
   const q=norm($('q').value.trim()),c=$('cat').value;
   const ids=P.map((p,i)=>i).filter(i=>{const p=P[i];if(mSt!==''&&p[1]!=mSt)return false;if(c!==''&&p[2]!=c)return false;
