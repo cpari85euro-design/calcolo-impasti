@@ -164,7 +164,7 @@ function pizzaRow(g,extra){
   const row=el('div',{class:'res'});
   const nm=el('b',{},names[0]);
   const ing=el('div',{class:'ing'},p[3]);
-  const meta=el('div',{class:'meta'},`${C[p[2]]} · ${S[p[1]]} · in ${g.n} menu`+(names.length>1?` · anche: ${names.slice(1,4).join(', ')}${names.length>4?'…':''}`:''));
+  const meta=el('div',{class:'meta'},`${C[p[2]]} · ${S[p[1]]}`+(names.length>1?` · anche: ${names.slice(1,4).join(', ')}${names.length>4?'…':''}`:''));
   const add=el('button',{class:'s add',onclick:e=>{e.stopPropagation();addPlan(g.ids[0])}},'+ Serata');
   row.append(nm,add,ing,meta);
   if(extra)row.append(extra);
