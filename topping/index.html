@@ -211,7 +211,6 @@ function addPlan(i){const x=st.plan.find(r=>r.i===i);if(x)x.q++;else st.plan.pus
 function pool(){
   const t=+st.tipo,h=haveSet();
   return P.map((p,i)=>i).filter(i=>{const p=P[i];if(![0,1,5].includes(p[2]))return false;
-    if(!(p[1]===3||p[1]===t||(t===2&&p[1]===2)))return false;
     if(st.only&&missing(p,h).length)return false;return true});
 }
 function pick(cands,chosen,cat){
