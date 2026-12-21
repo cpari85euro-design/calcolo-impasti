@@ -1,0 +1,25 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'it.impasti.topping'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'it.impasti.topping'
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
+        versionName '0.' + (System.getenv('VERSION_CODE') ?: '0')
+    }
+    signingConfigs {
+        // Chiave di firma per uso personale: tiene la stessa firma tra una versione e l'altra.
+        personale {
+            storeFile file('impasti.keystore')
+            storePassword 'impasti123'
+            keyAlias 'impasti'
+            keyPassword 'impasti123'
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.personale }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
