@@ -10,7 +10,7 @@ Tocca gli ingredienti che hai: vedi le pizze che puoi fare e la lista spesa.
 Hai mozzarella, mezza cipolla e un po' di salsiccia? Tocca quello che hai in casa e scopri subito quali pizze puoi fare.
 
 HO COMPRATO
-• Scegli gli ingredienti, divisi per reparto
+• Scegli gli ingredienti, divisi per reparto, e guarda la pizza comporsi
 • Vedi le pizze che puoi fare e quelle a cui manca un solo ingrediente
 • Niente mozzarella? L'app propone le pizze con la provola, lo stracchino o un altro formaggio che hai già
 
