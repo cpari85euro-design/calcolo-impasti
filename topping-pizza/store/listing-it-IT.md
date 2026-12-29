@@ -12,7 +12,7 @@ Hai mozzarella, mezza cipolla e un po' di salsiccia? Tocca quello che hai in cas
 HO COMPRATO
 • Scegli gli ingredienti, divisi per reparto
 • Vedi le pizze che puoi fare e quelle a cui manca un solo ingrediente
-• Conosce i sostituti: niente burrata? Va bene anche la stracciatella
+• Niente mozzarella? L'app propone le pizze con la provola, lo stracchino o un altro formaggio che hai già
 
 SERATA
 • Indica quante pizze ti servono e quanti gusti diversi vuoi
@@ -34,4 +34,4 @@ PER CHI FA LA PIZZA IN CASA
 Le grammature sono stime di partenza: tarale sulle tue pizze e controlla sempre gli allergeni in etichetta.
 
 **Categoria:** Mangiare e bere
-**Note di rilascio 1.0:** Prima versione.
+**Note di rilascio:** Prima versione.

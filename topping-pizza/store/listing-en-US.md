@@ -12,7 +12,7 @@ Got mozzarella, half an onion and some sausage? Tap what you have and see every 
 MY KITCHEN
 • Tap your ingredients, sorted by aisle
 • See the pizzas you can make, plus the ones missing just one ingredient
-• Smart swaps: no burrata? The app knows stracciatella works too
+• No mozzarella? The app suggests pizzas using provola, fontina or another cheese you already have
 
 TONIGHT
 • Tell the app how many pizzas you need and how many varieties you want
@@ -34,4 +34,4 @@ MADE FOR HOME PIZZA MAKERS
 Topping amounts are estimates to get you started. Adjust them to your own pizzas, and always check product labels for allergens.
 
 **Category:** Food & Drink
-**Release notes 1.0:** First release.
+**Release notes:** First release.

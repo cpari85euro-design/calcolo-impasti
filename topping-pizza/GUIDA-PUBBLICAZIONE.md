@@ -49,5 +49,5 @@ Per ogni aggiornamento aumenta `versionCode` in `app/build.gradle`.
 `upload.jks` e `keystore.properties` firmano i caricamenti. Tienine una copia al sicuro, non metterli su GitHub e non mandarli a nessuno.
 
 ## File già pronti
-- `topping-pizza-1.0-PLAY.aab`: da caricare su Play.
-- `topping-pizza-1.0-PROVA.apk`: da installare sul telefono per provarla. Disinstallala prima di installare la versione da Play, perché la firma è diversa.
+- `topping-pizza-1.1-PLAY.aab`: da caricare su Play.
+- `topping-pizza-1.1-PROVA.apk`: da installare sul telefono per provarla. Disinstallala prima di installare la versione da Play, perché la firma è diversa.
