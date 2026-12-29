@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' file:; connect-src 'none'">
+<title>Pizza Toppings Planner</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<div class="top"><h1><span data-i="a1"></span> <i data-i="a2"></i></h1><div class="r"><button id="th" data-al="set">⚙️</button></div></div>
+<nav role="tablist">
+<button role="tab" data-t="comprato" aria-selected="true" data-i="t1"></button>
+<button role="tab" data-t="serata"><span data-i="t2"></span><span class="badge" id="nb" hidden></span></button>
+<button role="tab" data-t="menu" data-i="t3"></button>
+</nav>
+
+<section class="tab on" id="t-comprato">
+<div class="hero" id="hero"><div class="n" id="hn">0</div><div class="t"><b id="ht"></b><small id="hs"></small></div><button id="hgo" data-i="see"></button></div>
+<div class="sec">
+<h2 data-i="h1"></h2>
+<p class="hint" style="margin-top:0" data-i="hint1"></p>
+<input id="hq" type="search" data-ph="hq" style="margin-top:8px">
+<div id="have"></div>
+<div class="btns"><button class="s" id="clrHave" data-i="clear"></button></div>
+</div>
+<div class="sec" id="canSec">
+<h2 id="canT"></h2>
+<div id="canFilt" class="pills"></div><div class="legend" id="leg1"></div>
+<div id="can"></div>
+<h3 id="nearT"></h3>
+<div id="near"></div>
+</div>
+</section>
+
+<section class="tab" id="t-serata">
+<div>
+<div class="sec">
+<h2 data-i="night"></h2>
+<div class="f3">
+<div><label for="tipo" data-i="type"></label><select id="tipo"></select></div>
+<div><label for="npz" id="nlab"></label><input id="npz" type="number" inputmode="numeric" min="1" max="200" value="10"></div>
+<div><label for="nvar" data-i="nVar"></label><input id="nvar" type="number" inputmode="numeric" min="1" max="20" value="4"></div>
+</div>
+<label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--ink);font-size:15px"><input type="checkbox" id="onlyHave" style="width:22px;min-height:22px;height:22px"> <span data-i="only"></span></label>
+<div class="btns"><button class="p" id="prop" data-i="prop"></button><button id="clrPlan" data-i="empty"></button></div>
+<p class="hint" data-i="hintP"></p>
+</div>
+<div class="sec"><h2><span data-i="planT"></span> <span id="tot" style="color:var(--mut);font-weight:500"></span></h2><div id="plan"></div></div>
+</div>
+<div class="slip">
+<h2><span data-i="shop"></span><span id="slipTipo" style="font-weight:500;font-size:15px"></span></h2>
+<div class="f2" style="margin:6px 0 4px"><div><label for="marg" style="color:#b9ae9f" data-i="marg"></label><input id="marg" type="number" inputmode="numeric" min="0" max="50" value="10"></div><div style="align-self:end;display:flex;gap:6px"><button id="share" class="p" style="flex:1;padding:8px 6px" data-i="share"></button><button id="copy" style="padding:8px 10px" data-i="copy"></button></div></div>
+<div id="shop"></div>
+<p class="hint" data-i="shopH"></p>
+</div>
+</section>
+
+<section class="tab" id="t-menu">
+<div class="sec">
+<div class="f2">
+<div><label for="q" data-i="q"></label><input id="q" type="search" data-ph="qp"></div>
+<div><label for="cat" data-i="cat"></label><select id="cat"></select></div>
+</div>
+<div class="chips" id="stF" style="margin-top:10px"></div>
+<div class="pills" id="mFilt" style="margin-top:10px"></div><div class="legend" id="leg2"></div>
+</div>
+<div class="sec"><div class="hint" id="mcount" style="margin:0 0 4px"></div><div id="menu"></div><div class="btns"><button id="more" data-i="show" hidden></button></div></div>
+</section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<dialog id="dlg"><h2 data-i="set"></h2>
+<label for="sLang" data-i="lang"></label><select id="sLang"><option value="en">English</option><option value="it">Italiano</option></select>
+<label for="sUnit" data-i="unit"></label><select id="sUnit"></select>
+<label for="sTh" data-i="theme"></label><select id="sTh"></select>
+<h3 data-i="privT"></h3><p data-i="priv"></p><h3 data-i="noteT"></h3><p data-i="note"></p>
+<button class="p" id="dClose" data-i="close"></button></dialog>
+<script src="data.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

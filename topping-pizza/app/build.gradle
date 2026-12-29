@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+// Chiave di caricamento: sta in keystore.properties, fuori da Git.
+def chiave = new Properties()
+def fileChiave = rootProject.file('keystore.properties')
+if (fileChiave.exists()) fileChiave.withInputStream { chiave.load(it) }
+
+android {
+    namespace 'it.impasti.topping'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'it.impasti.topping'
+        minSdk 26
+        targetSdk 36
+        // A ogni nuova versione caricata su Play: versionCode +1
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        play {
+            if (fileChiave.exists()) {
+                storeFile rootProject.file(chiave['storeFile'])
+                storePassword chiave['storePassword']
+                keyAlias chiave['keyAlias']
+                keyPassword chiave['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (fileChiave.exists()) signingConfig signingConfigs.play
+        }
+    }
+    // Lingua selezionabile nell'app: tenere entrambe in ogni installazione
+    bundle { language { enableSplit = false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
