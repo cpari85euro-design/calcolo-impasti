@@ -48,6 +48,8 @@ public class MainActivity extends Activity {
         // Da Android 15 l'app disegna sotto le barre di sistema: lascio lo spazio per barre, notch e tastiera.
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
+            // Niente velo bianco dietro i tre tasti: si vede lo sfondo dell'app
+            getWindow().setNavigationBarContrastEnforced(false);
             root.setOnApplyWindowInsetsListener((v, in) -> {
                 Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
                 v.setPadding(i.left, i.top, i.right, i.bottom);

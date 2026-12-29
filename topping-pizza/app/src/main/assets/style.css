@@ -82,4 +82,4 @@ details.rep summary .c:empty{display:none}
 .star{min-height:40px;width:40px;padding:0;font-size:20px;border:0;background:transparent;color:var(--mut)}
 .star[aria-pressed=true]{color:#e1a92a}
 button{-webkit-tap-highlight-color:transparent}body{-webkit-text-size-adjust:100%}.star{min-height:48px;width:44px}button.s{min-height:44px}
-.res .swap{grid-column:1/-1}.res .swap,.pl .swap{color:var(--basil);font-weight:600}
+.res .swap,.vers{grid-column:1/-1}.vers{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.vers .meta{flex:1 0 100%}.vers .chip{min-height:44px}.res .swap,.pl .swap{color:var(--basil);font-weight:600}

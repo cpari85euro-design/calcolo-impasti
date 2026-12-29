@@ -6,12 +6,13 @@ const ALTRO=-1;
 const SUB=new Map();FAM.forEach(f=>f.forEach(a=>SUB.set(a,f.filter(b=>b!==a))));
 const REP=new Map();FAM.forEach(f=>f.forEach(a=>REP.set(a,f[0])));
 const MOZ=B.findIndex(b=>b[0].startsWith('Mozzarella /')),POM=B.findIndex(b=>b[0].startsWith('Pomodoro (pelati'));
-// Senza mozzarella: formaggi che la sostituiscono, dal più al meno adatto.
+// Formaggi che possono stare al posto della mozzarella, dal più al meno adatto.
 // [indice in B, gruppo, quota dei grammi di mozzarella]
 // 1 fondono come lei; 2 cremosi, dose ridotta; 3 saporiti, metà dose e solo su abbinamenti adatti
 const SWAP=new Map([[19,1,1],[15,1,.9],[14,1,.9],[16,1,.9],[40,1,.8],[27,1,.8],[30,1,.8],[23,2,.67],[12,2,.67],[13,2,.78],[17,3,.5],[26,3,.5],[25,3,.5]].map(([b,g,q])=>[b,{g,q}]));
 const AFTER=new Set([12,13]); // vanno messi a fine cottura
 const STRONG_OK=new Set([97,98,99,136,105,106,110,111,112,104,163,168]); // funghi, patate, cipolla, radicchio, zucca, noci, pere
+const PLAIN=new Set([9,10,20,38,39]); // rossa o bianca semplice: pomodoro, mozzarella, parmigiano, grana
 // Una variante si indica con: posizione in P + VAR * indice del formaggio sostituto
 const VAR=10000,vcache=new Map();
 const PZ=id=>id<VAR?P[id]:variant(id);
@@ -34,8 +35,9 @@ function enName(p){
   const red=p[4].some(b=>b===9||b===10),moz=p[4].includes(20);
   k=k.slice().sort((a,b)=>score(b)-score(a)).slice(0,4);
   let n=k.map(b=>SHORTN[b]||bn(b).split(' / ')[0]).join(', ').replace(/, ([^,]*)$/,' & $1');
+  if(!m.length&&n&&red&&moz&&p[2]===0)n='Margherita with '+n;
   if(!n)n=red&&moz?'Margherita':red?'Tomato':moz?'White Mozzarella':p[4].includes(144)?'Rosemary':'Olive Oil';
-  n=n.replace(/(^|[ (&])([a-z])/g,(x,a,b)=>a+b.toUpperCase());
+  n=n.replace(/(^|[ (&])(?!with )([a-z])/g,(x,a,b)=>a+b.toUpperCase());
   return p[2]===2?'Fried: '+n:p[2]===3?'Calzone: '+n:p[2]===5?'Focaccia: '+n:n;
 }
 const score=b=>isMeat(b)?4:isFish(b)?4:isVeg(b)?3:GRP(b)==='Frutta secca'?1:2;
@@ -95,47 +97,56 @@ const haveSet=()=>{const s=new Set(st.have);PANTRY.forEach(x=>s.add(x));return s
 const gram=(p,b,t)=>b===p.sw?Math.round(B[MOZ][2+t]*SWAP.get(b).q/5)*5:B[b][2+t];
 const okB=(b,h)=>h.has(b)||(SUB.get(b)||[]).some(x=>h.has(x));
 const missing=(p,h)=>p[4].filter(b=>!okB(b,h));
-const subs=(p,h)=>p[4].filter(b=>!h.has(b)&&okB(b,h)).map(b=>bn(b)+' → '+bn(SUB.get(b).find(x=>h.has(x))));
+const subs=(p,h)=>p[4].filter(b=>!h.has(b)&&b!==9&&b!==10&&okB(b,h)).map(b=>bn(b)+' → '+bn(SUB.get(b).find(x=>h.has(x))));
 
+const isPlain=l=>l.every(x=>PLAIN.has(x)||PANTRY.has(x));
 // Formaggi in casa che possono prendere il posto della mozzarella in questa pizza
 function altsFor(i,h){
-  const p=P[i],l=p[4];if(p[2]===4||h.has(MOZ)||!l.includes(MOZ))return[];
-  const r=[];
+  const p=P[i],l=p[4];if(p[2]===4||!l.includes(MOZ))return[];
+  const r=[],plain=isPlain(l);
   for(const[b,{g}]of SWAP){if(!h.has(b)||l.includes(b)||(SUB.get(b)||[]).some(x=>l.includes(x)))continue;
-    if(g===3&&(l.some(isFish)||!l.some(x=>isMeat(x)||STRONG_OK.has(x))))continue;
+    if(g===3&&(l.some(isFish)||!(plain||l.some(x=>isMeat(x)||STRONG_OK.has(x)))))continue;
     r.push(b)}
   return r}
-// Varianti senza mozzarella: complete (ok) o con un solo altro ingrediente mancante (near).
-// skip: combinazioni già presenti tra le ricette originali
-function variants(h,skip){
-  const ok=[],near=[];if(h.has(MOZ)||![...SWAP.keys()].some(b=>h.has(b)))return{ok,near};
+// Tutte le pizze fattibili: una scheda per ricetta, con una versione per ogni formaggio in casa.
+// cards: {ids, n, vers:[id...], fresh:[id...]}; fresh = versioni da contare, cioè non già in catalogo con un altro nome
+// near: a un ingrediente dal completo (solo se manca la mozzarella)
+function doable(h,filter=()=>true){
+  const done=new Set(),cand=[],near=[];
+  P.forEach((p,i)=>{if(visP(i)&&!missing(p,h).length)done.add(keyOf(p[4]))});
+  const good=id=>!missing(PZ(id),h).length&&filter(PZ(id));
   P.forEach((p,i)=>{if(!visP(i))return;
-    for(const b of altsFor(i,h)){const id=i+VAR*b,v=PZ(id),m=missing(v,h).length;if(m>1)return;
-      if(skip.has(keyOf(v[4])))continue;(m?near:ok).push(id);return}});
-  return{ok,near}}
-// Prima i sostituti più adatti, poi le pizze più comuni
-const byTier=gs=>gs.sort((a,b)=>SWAP.get(PZ(a.ids[0]).sw).g-SWAP.get(PZ(b.ids[0]).sw).g||b.n-a.n);
+    const al=altsFor(i,h).map(b=>i+VAR*b);
+    if(good(i)||al.some(id=>good(id)&&(isPlain(p[4])||!done.has(keyOf(PZ(id)[4])))))cand.push(i);
+    else if(!h.has(MOZ)){const x=al.find(id=>missing(PZ(id),h).length===1);if(x&&filter(PZ(x)))near.push(x)}});
+  const seen=new Set(),cards=[];
+  for(const g of groups(cand)){
+    const vers=[],fresh=[],o=g.ids.find(good);if(o!=null){vers.push(o);fresh.push(o)}
+    for(const b of SWAP.keys()){const i=g.ids.find(i=>altsFor(i,h).includes(b)&&good(i+VAR*b));if(i==null)continue;
+      const l=PZ(i+VAR*b)[4],k=l.filter(x=>!PANTRY.has(x)).sort((a,b)=>a-b).join();
+      if(seen.has(k))continue;seen.add(k);vers.push(i+VAR*b);if(!done.has(keyOf(l)))fresh.push(i+VAR*b)}
+    if(vers.length)cards.push({ids:g.ids,n:g.n,vers,fresh})}
+  return{cards,near}}
 const low=b=>bn(b).split(' / ')[0].toLowerCase();
-function swapNote(id,h){
-  const v=PZ(id),o=altsFor(id%VAR,h).filter(b=>b!==v.sw).map(low);
-  return el('div',{class:'meta swap'},L.inst+low(v.sw)+(AFTER.has(v.sw)?L.after:'')+(o.length?L.or+o.join(', '):''))}
-
+// Una scheda; se ha più versioni, i pulsanti dei formaggi cambiano la pizza mostrata
 function pizzaRow(g,extra){
-  const p=PZ(g.ids[0]);
-  const names=[...new Set([g.ids[0],...g.ids.filter(i=>!EN()||CLASSIC[PZ(i)[0]])].map(i=>pn(PZ(i))))];
-  const row=el('div',{class:'res'});
-  const nm=el('b',{},dot(p),names[0]);
-  const ing=el('div',{class:'ing'},pi(p));
-  const meta=el('div',{class:'meta'},`${L.c[p[2]]} · ${L.s[p[1]]}`+(names.length>1&&!p.sw?` · ${L.also}${names.slice(1,4).join(', ')}${names.length>4?'…':''}`:''));
-  const fv=isFav(g);
-  const star=el('button',{class:'star','aria-pressed':String(fv),'aria-label':L.fav,title:L.fav,onclick:e=>{e.stopPropagation();const n=p.orig||p[0];if(isFav(g)){st.fav=st.fav.filter(x=>!g.ids.some(i=>P[i%VAR][0]===x))}else st.fav.push(n);save();star.setAttribute('aria-pressed',String(isFav(g)));star.textContent=isFav(g)?'★':'☆'}},fv?'★':'☆');
-  const add=el('button',{class:'s',onclick:e=>{e.stopPropagation();addPlan(g.ids[0])}},L.add);
-  row.append(nm,el('div',{class:'side'},star,add),ing,meta);
-  if(extra)row.append(extra);
-  row.addEventListener('click',()=>{const o=row.querySelector('.gr');if(o){o.remove();return}
-    const t=+st.tipo,gr=el('div',{class:'gr'},el('div',{},el('span',{text:L.per(t,L.tipiS[t])})));
-    for(const b of p[4])gr.append(el('div',{},el('span',{text:bn(b)}),el('span',{text:fmt1(gram(p,b,t),b)})));
-    row.append(gr)});
+  const vers=g.vers||[g.ids[0]],row=el('div',{class:'res'});let cur=vers[0],open=false;
+  const fill=()=>{
+    const p=PZ(cur),names=[...new Set([cur,...g.ids.filter(i=>!EN()||CLASSIC[PZ(i)[0]])].map(i=>pn(PZ(i))))];
+    const fv=isFav(g);
+    const star=el('button',{class:'star','aria-pressed':String(fv),'aria-label':L.fav,title:L.fav,onclick:e=>{e.stopPropagation();const n=p.orig||p[0];if(isFav(g))st.fav=st.fav.filter(x=>!g.ids.some(i=>P[i%VAR][0]===x));else st.fav.push(n);save();fill()}},fv?'★':'☆');
+    const add=el('button',{class:'s',onclick:e=>{e.stopPropagation();addPlan(cur)}},L.add);
+    row.replaceChildren(el('b',{},dot(p),pn(p)),el('div',{class:'side'},star,add),el('div',{class:'ing'},pi(p)),
+      el('div',{class:'meta'},`${L.c[p[2]]} · ${L.s[p[1]]}`+(names.length>1&&!p.sw?` · ${L.also}${names.slice(1,4).join(', ')}${names.length>4?'…':''}`:'')));
+    if(extra)row.append(extra);
+    if(g.vers){const sb=subs(p,haveSet());if(sb.length)row.append(el('div',{class:'meta'},L.sub+sb.join(', ')))}
+    if(p.sw&&(vers.length===1||AFTER.has(p.sw)))row.append(el('div',{class:'meta swap'},L.inst+low(p.sw)+(AFTER.has(p.sw)?L.after:'')));
+    if(vers.length>1)row.append(el('div',{class:'vers'},el('span',{class:'meta'},L.vers(vers.length)),...vers.map(id=>
+      el('button',{class:'chip','aria-pressed':String(id===cur),onclick:e=>{e.stopPropagation();cur=id;fill()}},low(PZ(id).sw||MOZ)))));
+    if(open){const t=+st.tipo,gr=el('div',{class:'gr'},el('div',{},el('span',{text:L.per(t,L.tipiS[t])})));
+      for(const b of p[4])gr.append(el('div',{},el('span',{text:bn(b)}),el('span',{text:fmt1(gram(p,b,t),b)})));
+      row.append(gr)}};
+  row.addEventListener('click',()=>{open=!open;fill()});fill();
   return row;
 }
 
@@ -160,29 +171,24 @@ function renderHave(){
     d.append(t);box.append(d)}
 }
 function renderCan(){
-  const h=haveSet();const ok=[],near=[];
-  let all=0,alln=0;const ga=[],gna=[];
-  P.forEach((p,i)=>{if(!visP(i))return;const m=missing(p,h);if(!m.length)ga.push(i);else if(m.length===1)gna.push(i)});
-  const have1=new Set(ga.map(i=>keyOf(P[i][4]))),vr=variants(h,have1),inVar=new Set(vr.ok.map(id=>id%VAR));
-  for(let k=gna.length;k--;)if(inVar.has(gna[k]))gna.splice(k,1);
-  const near1=new Set(gna.map(i=>keyOf(P[i][4])));vr.near=vr.near.filter(id=>!near1.has(keyOf(PZ(id)[4])));
-  all=groups(ga).length+groups(vr.ok).length;alln=groups(gna).length+groups(vr.near).length;
-  ga.forEach(i=>{if(passF(PZ(i),'can'))ok.push(i)});gna.forEach(i=>{if(passF(PZ(i),'can'))near.push(i)});
-  let go=groups(ok),gn=groups(near),gv=byTier(groups(vr.ok.filter(id=>passF(PZ(id),'can'))));gn=gn.concat(byTier(groups(vr.near.filter(id=>passF(PZ(id),'can')))));
-  if(flt.can.has('fav')){go=go.filter(isFav);gv=gv.filter(isFav);gn=gn.filter(isFav)}
-  $('hn').textContent=all;$('ht').textContent=L.poss(all);
-  $('hs').textContent=L.with(alln);$('hero').classList.toggle('zero',!all);
-  $('canT').textContent=L.can(go.length+gv.length);
+  const h=haveSet(),nv=c=>c.reduce((a,g)=>a+g.fresh.length,0);
+  // Manca un ingrediente: ricette originali, poi quelle con un altro formaggio
+  const calc=f=>{const d=doable(h,f),keys=new Set(d.cards.flatMap(g=>g.ids)),nr=[];
+    P.forEach((p,i)=>{if(visP(i)&&!keys.has(i)&&f(p)&&missing(p,h).length===1)nr.push(i)});
+    const nk=new Set(nr.map(i=>keyOf(P[i][4])));
+    return{cards:d.cards,near:groups(nr).concat(groups(d.near.filter(id=>!nk.has(keyOf(PZ(id)[4])))))}};
+  const all=calc(()=>true),v=flt.can.size?calc(p=>passF(p,'can')):all;
+  const n=nv(all.cards);
+  $('hn').textContent=n;$('ht').textContent=L.poss(n);$('hs').textContent=L.with(all.near.length);$('hero').classList.toggle('zero',!n);
+  $('canT').textContent=L.can(nv(v.cards));
   const can=$('can');can.replaceChildren();
-  if(!go.length&&!gv.length)can.append(el('div',{class:'empty'},L.noCan));
-  go.slice(0,60).forEach(g=>{const sb=subs(PZ(g.ids[0]),h);can.append(pizzaRow(g,sb.length?el('div',{class:'meta'},L.sub+sb.join(', ')):null))});
-  if(go.length>60)can.append(el('div',{class:'empty'},L.more1(go.length-60)));
-  if(gv.length){can.append(el('h3',{},L.swapT(gv.length)));
-    gv.slice(0,60).forEach(g=>{const sb=subs(PZ(g.ids[0]),h),n=swapNote(g.ids[0],h);if(sb.length)n.append(' · '+L.sub+sb.join(', '));can.append(pizzaRow(g,n))});
-    if(gv.length>60)can.append(el('div',{class:'empty'},L.more1(gv.length-60)))}
-  $('nearT').textContent=L.near(gn.length);
+  // in ordine di popolarità: senza mozzarella, la Margherita con altri formaggi resta in cima
+  if(!v.cards.length)can.append(el('div',{class:'empty'},L.noCan));
+  v.cards.slice(0,80).forEach(g=>can.append(pizzaRow(g)));
+  if(v.cards.length>80)can.append(el('div',{class:'empty'},L.more1(v.cards.length-80)));
+  $('nearT').textContent=L.near(v.near.length);
   const nr=$('near');nr.replaceChildren();
-  gn.slice(0,30).forEach(g=>{const m=missing(PZ(g.ids[0]),h)[0];nr.append(pizzaRow(g,el('div',{class:'meta miss'},L.miss+bn(m))))});
+  v.near.slice(0,30).forEach(g=>nr.append(pizzaRow(g,el('div',{class:'meta miss'},L.miss+bn(missing(PZ(g.ids[0]),h)[0])))));
 }
 function renderCanFilt(){renderPills('can',$('canFilt'),renderCan)}
 $('hgo').onclick=()=>$('canSec').scrollIntoView({behavior:'smooth'});
@@ -196,11 +202,12 @@ function pool(){
   const r=P.map((p,i)=>i).filter(i=>{const p=P[i];if(!visP(i))return false;if(![0,1,5].includes(p[2]))return false;
     if(st.only&&missing(p,h).length)return false;return true});
   if(!st.only)return r;
-  return r.concat(variants(h,new Set(r.map(i=>keyOf(P[i][4])))).ok.filter(id=>[0,1,5].includes(PZ(id)[2])));
+  return r.concat(doable(h,p=>[0,1,5].includes(p[2])).cards.flatMap(g=>g.fresh.filter(id=>id>=VAR)));
 }
-function pick(cands,chosen,cat){
+// again: accetta anche un'altra versione di una pizza già scelta
+function pick(cands,chosen,cat,again){
   const used=new Set();chosen.forEach(i=>PZ(i)[4].forEach(b=>used.add(b)));
-  const gs=groups(cands.filter(i=>(cat==null||(cat===0?PZ(i)[2]===0:PZ(i)[2]!==0))&&!chosen.some(c=>pn(PZ(c)).toLowerCase()===pn(PZ(i)).toLowerCase())));
+  const gs=groups(cands.filter(i=>(cat==null||(cat===0?PZ(i)[2]===0:PZ(i)[2]!==0))&&!chosen.some(c=>(!again&&P[c%VAR][0]===P[i%VAR][0])||pn(PZ(c)).toLowerCase()===pn(PZ(i)).toLowerCase())));
   let best=null,bs=-1e9;
   for(const g of gs){const p=PZ(g.ids[0]);let sh=0,nw=0;
     for(const b of p[4]){if(PANTRY.has(b))continue;used.has(b)?sh++:nw++}
@@ -212,7 +219,7 @@ function pick(cands,chosen,cat){
 function propose(){
   const cands=pool();const n=Math.max(1,+st.npz||1),v=Math.min(Math.max(1,+st.nvar||1),n);
   const ch=[];const nRed=Math.ceil(v*.6);
-  for(let k=0;k<v;k++){let x=pick(cands,ch,k<nRed?0:1);if(x==null)x=pick(cands,ch,null);if(x==null)break;ch.push(x)}
+  for(let k=0;k<v;k++){let x=pick(cands,ch,k<nRed?0:1);if(x==null)x=pick(cands,ch,null);if(x==null)x=pick(cands,ch,null,true);if(x==null)break;ch.push(x)}
   if(!ch.length){toast(L.none);return}
   st.plan=ch.map((i,k)=>({i,q:Math.floor(n/ch.length)+(k<n%ch.length?1:0)}));save();renderPlan();
 }
