@@ -1,0 +1,37 @@
+# Scheda dello store (it-IT)
+
+**Nome dell'app (max 30)**
+Topping pizza: cosa posso fare
+
+**Descrizione breve (max 80)**
+Tocca gli ingredienti che hai: vedi le pizze che puoi fare e la lista spesa.
+
+**Descrizione completa (max 4000)**
+Hai mozzarella, mezza cipolla e un po' di salsiccia? Tocca quello che hai in casa e scopri subito quali pizze puoi fare.
+
+HO COMPRATO
+• Scegli gli ingredienti, divisi per reparto
+• Vedi le pizze che puoi fare e quelle a cui manca un solo ingrediente
+• Conosce i sostituti: niente burrata? Va bene anche la stracciatella
+
+SERATA
+• Indica quante pizze ti servono e quanti gusti diversi vuoi
+• L'app propone pizze che condividono gli ingredienti: compri meno e sprechi meno
+• Ottieni la lista della spesa in grammi e la condividi con un tocco
+
+MENU
+• Oltre 1.000 combinazioni, dalla Margherita alla Diavola, con pizze bianche, calzoni e focacce
+• Cerca per nome o ingrediente
+• Filtra per rossa, bianca, vegetariana, piccante o mare
+• Salva le tue preferite
+
+PER CHI FA LA PIZZA IN CASA
+• Grammature per napoletana, romana e teglia 30×40
+• Funziona senza internet
+• Niente pubblicità, account o tracciamento
+• Italiano e inglese, tema chiaro e scuro
+
+Le grammature sono stime di partenza: tarale sulle tue pizze e controlla sempre gli allergeni in etichetta.
+
+**Categoria:** Mangiare e bere
+**Note di rilascio 1.0:** Prima versione.
