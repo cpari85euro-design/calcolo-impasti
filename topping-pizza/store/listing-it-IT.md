@@ -17,12 +17,12 @@ HO COMPRATO
 SERATA
 • Indica quante pizze ti servono e quanti gusti diversi vuoi
 • L'app propone pizze che condividono gli ingredienti: compri meno e sprechi meno
-• Ottieni la lista della spesa in grammi e la condividi con un tocco
+• Ottieni la lista della spesa in grammi, divisa tra cosa comprare e cosa hai già, e la condividi con un tocco
 
 MENU
 • Oltre 1.000 combinazioni, dalla Margherita alla Diavola, con pizze bianche, calzoni e focacce
 • Cerca per nome o ingrediente
-• Filtra per rossa, bianca, vegetariana, piccante o mare
+• Rosse e bianche separate, con filtri per vegetariana, piccante e mare
 • Salva le tue preferite
 
 PER CHI FA LA PIZZA IN CASA

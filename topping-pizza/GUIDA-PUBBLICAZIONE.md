@@ -46,8 +46,9 @@ File prodotto: `app/build/outputs/bundle/release/app-release.aab`.
 Per ogni aggiornamento aumenta `versionCode` in `app/build.gradle`.
 
 ## Chiave di firma
-`upload.jks` e `keystore.properties` firmano i caricamenti. Tienine una copia al sicuro, non metterli su GitHub e non mandarli a nessuno.
+`upload.jks` e `keystore.properties` firmano i caricamenti. Sono consegnati a parte (`chiave-play-PRIVATA.zip`) e non stanno in questa cartella. Tienine due copie al sicuro, non metterli su GitHub e non mandarli a nessuno.
+Per compilare una nuova versione copiali qui, accanto a questa guida, e toglili prima di condividere la cartella.
 
 ## File già pronti
-- `topping-pizza-1.3-PLAY.aab`: da caricare su Play.
-- `topping-pizza-1.3-PROVA.apk`: da installare sul telefono per provarla. Disinstallala prima di installare la versione da Play, perché la firma è diversa.
+- `topping-pizza-1.4-PLAY.aab`: da caricare su Play.
+- `topping-pizza-1.4-PROVA.apk`: da installare sul telefono per provarla. Disinstallala prima di installare la versione da Play, perché la firma è diversa.

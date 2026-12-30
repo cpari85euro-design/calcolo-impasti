@@ -18,15 +18,22 @@ const PLAIN=new Set([9,10,20,38,39]); // rossa o bianca semplice: pomodoro, mozz
 const GEN=b=>b>=173;
 const VAR=10000,vcache=new Map();
 const PZ=id=>id<VAR?P[id]:variant(id);
-const st=Object.assign({have:[MOZ,POM],plan:[],tipo:0,npz:10,nvar:4,marg:10,only:false,fav:[],th:'auto',lang:/^it\b/i.test(navigator.language)?'it':'en',unit:null},(()=>{try{return JSON.parse(localStorage.getItem('topping2')||'{}')}catch(e){return{}}})());
-if(!st.unit)st.unit=st.lang==='it'?'g':'oz';
-st.plan=st.plan.filter(r=>P[r.i%VAR]&&(r.i<VAR||SWAP.has(Math.floor(r.i/VAR))));st.have=st.have.filter(i=>B[i]&&!GEN(i));
+// Dati salvati: ogni campo non valido torna al valore iniziale
+const st=(()=>{
+  const it=/^it\b/i.test(navigator.language),d={have:[MOZ,POM],plan:[],tipo:0,npz:10,nvar:4,marg:10,only:false,fav:[],th:'auto',lang:it?'it':'en',unit:null};
+  let o={};try{o=JSON.parse(localStorage.getItem('topping2')||'{}')||{}}catch(e){}
+  const arr=k=>Array.isArray(o[k])?o[k]:d[k],num=(k,lo,hi)=>Number.isInteger(o[k])&&o[k]>=lo&&o[k]<=hi?o[k]:d[k],one=(k,l)=>l.includes(o[k])?o[k]:d[k],int=Number.isInteger;
+  const lang=one('lang',['it','en']);
+  return{have:[...new Set(arr('have'))].filter(i=>int(i)&&B[i]&&!GEN(i)),
+    plan:arr('plan').filter(r=>r&&int(r.i)&&r.i>=0&&int(r.q)&&r.q>0&&r.q<1000&&P[r.i%VAR]&&(r.i<VAR||(SWAP.has(Math.floor(r.i/VAR))&&P[r.i%VAR][4].includes(MOZ)))).map(r=>({i:r.i,q:r.q})),
+    tipo:num('tipo',0,2),npz:num('npz',1,200),nvar:num('nvar',1,20),marg:num('marg',0,50),only:o.only===true,fav:arr('fav').filter(x=>typeof x==='string'),
+    th:one('th',['auto','light','dark']),lang,unit:one('unit',['g','oz'])||(lang==='it'?'g':'oz')}})();
 let L=T[st.lang];
 const EN=()=>st.lang==='en';
 const bn=i=>short(EN()?BEN[i]:B[i][0]);
 const visB=i=>!GEN(i)&&!(EN()&&HIDE_EN(i)),visP=i=>!(EN()&&P[i%VAR][4].some(HIDE_EN));
 const visH=i=>visP(i)&&!P[i][4].some(GEN);
-const save=()=>{try{localStorage.setItem('topping2',JSON.stringify(st))}catch(e){}};
+const save=()=>{try{localStorage.setItem('topping2',JSON.stringify(st));save.ko=false}catch(e){if(!save.ko){save.ko=true;setTimeout(()=>toast(L.saveKo),0)}}};
 const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='text')e.textContent=v;else if(x.startsWith('on'))e.addEventListener(x.slice(2),v);else e.setAttribute(x,v)}for(const c of k)if(c!=null)e.append(c);return e};
 // Nome inglese: classico se noto, altrimenti dagli ingredienti che contano
 const QUIET=new Set([9,10,20]),GRATE=new Set([37,38,39]);
@@ -62,11 +69,23 @@ const isCheese=b=>GRP(b)==='Latticini'||GRP(b)==='Formaggi'||GRP(b)==='Basi e cr
 function dotOf(p){const b=p[4];if(b.some(isMeat))return 'sal';if(b.some(isFish))return 'mar';if(b.some(isVeg))return 'ver';if(b.some(isCheese))return 'for';return 'neu'}
 const dot=p=>{const k=dotOf(p);return el('span',{class:'dot d-'+k,role:'img',title:L.dots[k],'aria-label':L.dots[k]})};
 const HOT=/piccant|peperoncin|nduja|jalape|diavol|spianata|chili|tabasco/i;
-const FILT=[['rossa',p=>p[2]===0],['bianca',p=>p[2]===1],['veg',p=>!p[4].some(b=>isMeat(b)||isFish(b))],['hot',p=>HOT.test(p[3])||p[4].some(b=>/piccante|nduja|jalape|peperoncino/i.test(B[b][0]))],['mare',p=>p[4].some(isFish)],['fav',p=>st.fav.includes(p.orig||p[0])]];
+const FILT=[['veg',p=>!p[4].some(b=>isMeat(b)||isFish(b))],['hot',p=>HOT.test(p[3])||p[4].some(b=>/piccante|nduja|jalape|peperoncino/i.test(B[b][0]))],['mare',p=>p[4].some(isFish)],['fav',p=>st.fav.includes(p.orig||p[0])]];
 const flt={can:new Set(),menu:new Set()};
 const passF=(p,k)=>{for(const f of FILT)if(flt[k].has(f[0])&&!f[1](p))return false;return true};
-function renderPills(k,box,after){box.replaceChildren();for(const[id]of FILT)box.append(el('button',{class:'pill','aria-pressed':String(flt[k].has(id)),onclick:()=>{const s=flt[k];if(s.has(id))s.delete(id);else{s.add(id);if(id==='rossa')s.delete('bianca');if(id==='bianca')s.delete('rossa')}renderPills(k,box,after);after()}},L.filt[id]))}
+function renderPills(k,box,after){box.replaceChildren();for(const[id]of FILT)box.append(el('button',{class:'pill','aria-pressed':String(flt[k].has(id)),onclick:()=>{const s=flt[k];if(s.has(id))s.delete(id);else s.add(id);renderPills(k,box,after);after()}},L.filt[id]))}
 function legend(box){box.replaceChildren();for(const[k,t]of Object.entries(L.dots))box.append(el('span',{},el('span',{class:'dot d-'+k}),t))}
+// Divisione per base: 0 rosse, 1 bianche, 2 altre (focacce, ripiene, fritte, dolci)
+const SEG=['red','white','other'],segOf=p=>Math.min(p[2],2),sg={can:0,menu:0},ALTRE=[5,3,2,4];
+// Se la sezione scelta è vuota si mostra la prima che ha pizze. Restituisce la sezione mostrata
+function renderSeg(k,box,cnt,after){
+  const cur=cnt[sg[k]]?sg[k]:Math.max(0,cnt.findIndex(n=>n));
+  box.replaceChildren(...SEG.map((x,i)=>el('button',{class:'sg b-'+x,'aria-pressed':String(i===cur),onclick:()=>{sg[k]=i;after()}},el('i',{'aria-hidden':'true'}),el('span',{},L.seg[i]),el('b',{},String(cnt[i])))));
+  return cur}
+// Schede di una sezione; tra le "altre" un titolo per tipo
+function putCards(box,list,max,extra){
+  const cat=g=>PZ((g.recs[0].vers||g.recs[0].ids)[0])[2];
+  if(list.length&&cat(list[0])>1)list=ALTRE.flatMap(c=>list.filter(g=>cat(g)===c));
+  let last=-1;for(const g of list.slice(0,max)){const c=cat(g);if(c>1&&c!==last)box.append(el('h3',{},L.c[c]));last=c;box.append(pizzaRow(g,extra))}}
 const cap=t=>t[0].toUpperCase()+t.slice(1);
 // Nome della variante: "Salsiccia e funghi con provola"; una Margherita senza mozzarella diventa "Rossa con ..."
 function swapName(n,x,en){
@@ -84,20 +103,28 @@ const isFav=g=>g.ids.some(i=>st.fav.includes(P[i%VAR][0]));
 const mqD=matchMedia('(prefers-color-scheme:dark)');
 function applyTheme(){const d=st.th==='dark'||(st.th==='auto'&&mqD.matches);document.documentElement.dataset.th=d?'dark':'light';if(window.Android)Android.setDark(d)}
 mqD.addEventListener('change',applyTheme);
-function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,1600)}
+function toast(t,undo){const e=$('toast'),off=()=>{e.style.opacity=0;e.classList.remove('un')};e.replaceChildren(t);e.classList.toggle('un',!!undo);
+  if(undo)e.append(el('button',{onclick:()=>{off();undo()}},L.undo));
+  e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(off,undo?7000:1600)}
+// Esegue f; se cancella qualcosa di st[k], per 7 secondi si può tornare indietro
+function undoable(k,msg,f){const old=JSON.stringify(st[k]),had=st[k].length;f();if(had&&JSON.stringify(st[k])!==old)toast(msg,()=>{st[k]=JSON.parse(old);save();k==='have'?(renderHave(),renderCan(),renderShop()):renderPlan()})}
 
-// Raggruppa le pizze con gli stessi ingredienti base: una riga, il nome più frequente, gli altri come "anche"
+// Raggruppa le pizze con la stessa base (rossa, bianca, calzone…) e gli stessi ingredienti: una riga, il nome più frequente, gli altri come "anche"
 const keyOf=l=>[...new Set(l.filter(b=>!PANTRY.has(b)).map(b=>REP.get(b)??b))].sort((a,b)=>a-b).join(',');
 function groups(list){
   const m=new Map();
-  for(const i of list){const p=PZ(i);const k=keyOf(p[4]);
+  for(const i of list){const p=PZ(i);const k=p[2]+'|'+keyOf(p[4]);
     if(!m.has(k))m.set(k,{ids:[],n:0});const g=m.get(k);g.ids.push(i);g.n+=p[5]}
   const out=[...m.values()];
   for(const g of out)g.ids.sort((a,b)=>PZ(b)[5]-PZ(a)[5]);
   return out.sort((a,b)=>b.n-a.n||PZ(a.ids[0])[4].length-PZ(b.ids[0])[4].length);
 }
 const haveSet=()=>{const s=new Set(st.have);PANTRY.forEach(x=>s.add(x));return s};
-const gram=(p,b,t)=>b===p.sw?Math.round(B[MOZ][2+t]*SWAP.get(b).q/5)*5:B[b][2+t];
+// Condimento massimo per pizza (g): napoletana, romana, teglia 30x40. Oltre, tutto si riduce in proporzione. Dispensa esclusa
+const CAP=[280,245,700];
+const gram0=(p,b,t)=>b===p.sw?Math.round(B[MOZ][2+t]*SWAP.get(b).q/5)*5:B[b][2+t];
+const fac=(p,t)=>(p.fx=p.fx||[0,1,2].map(t=>Math.min(1,CAP[t]/p[4].reduce((a,b)=>a+(PANTRY.has(b)?0:gram0(p,b,t)),0))))[t];
+const gram=(p,b,t)=>{const g=gram0(p,b,t),f=fac(p,t);if(f>=1||PANTRY.has(b))return g;return g*f>=20?Math.floor(g*f/5)*5:Math.max(1,Math.floor(g*f))};
 const okB=(b,h)=>h.has(b)||(SUB.get(b)||[]).some(x=>h.has(x));
 const missing=(p,h)=>p[4].filter(b=>!okB(b,h));
 const subs=(p,h)=>p[4].filter(b=>!h.has(b)&&b!==9&&b!==10&&okB(b,h)).map(b=>bn(b)+' → '+bn(SUB.get(b).find(x=>h.has(x))));
@@ -131,11 +158,11 @@ function doable(h,filter=()=>true){
     if(vers.length)cards.push({ids:g.ids,n:g.n,vers,fresh})}
   return{cards,near}}
 const low=b=>bn(b).split(' / ')[0].toLowerCase();
-// Stesso nome, ricette diverse (11 Capricciose): una scheda sola. Fritte, ripieni e dolci restano a parte
+// Stesso nome e stessa base, ricette diverse (le Capricciose): una scheda sola
 const sameName=n=>norm(n).replace(/^(la|il|pizza) /,'').replace(/quattro/,'4');
 function merge(gs){
   const m=new Map();
-  for(const g of gs){const p=P[(g.vers||g.ids)[0]%VAR],k=sameName(pn(p))+'|'+([0,1].includes(p[2])?0:p[2]);
+  for(const g of gs){const p=P[(g.vers||g.ids)[0]%VAR],k=sameName(pn(p))+'|'+p[2];
     if(!m.has(k))m.set(k,{recs:[],ids:[],n:0});const x=m.get(k);x.recs.push(g);x.ids.push(...g.ids);x.n+=g.n}
   return[...m.values()].sort((a,b)=>b.n-a.n)}
 // Cosa cambia rispetto alla prima ricetta: "+ uova, senza olive"
@@ -194,7 +221,7 @@ function renderHave(){
     const t=el('div',{class:'tiles'});
     for(const i of vis){if(cutR&&!allRep.has(r)&&!top.has(i)&&!h.has(i)&&!PANTRY.has(i))continue;const pan=PANTRY.has(i);
       const tl=el('button',{class:'tile'+(pan?' pan':''),'aria-pressed':String(pan||h.has(i)),title:EN()?BEN[i]:B[i][0],...(pan?{'data-a':L.always}:{})},tileIcon(i),el('span',{},bn(i)));
-      tl.onclick=()=>{if(pan)return;const k=st.have.indexOf(i);if(k<0){st.have.push(i);h.add(i)}else{st.have.splice(k,1);h.delete(i)}tl.setAttribute('aria-pressed',String(h.has(i)));upd();save();renderCan();pop()};
+      tl.onclick=()=>{if(pan)return;const k=st.have.indexOf(i);if(k<0){st.have.push(i);h.add(i)}else{st.have.splice(k,1);h.delete(i)}tl.setAttribute('aria-pressed',String(h.has(i)));upd();save();renderCan();renderShop();pop()};
       t.append(tl)}
     d.append(t);
     if(cutR)d.append(el('button',{class:'s all',onclick:()=>{allRep.has(r)?allRep.delete(r):allRep.add(r);renderHave()}},allRep.has(r)?L.lessI:L.allI(vis.length)));
@@ -214,19 +241,21 @@ function renderCan(){renderLive();
   const n=nv(all.cards);
   $('hn').textContent=n;$('ht').textContent=L.poss(n);$('hs').textContent=L.with(all.near.length);$('hero').classList.toggle('zero',!n);
   $('canT').textContent=L.can(nv(v.cards));
+  const sc=g=>segOf(PZ(g.vers[0])),sn=g=>segOf(PZ(g.ids[0]));
+  const cur=renderSeg('can',$('canSeg'),[0,1,2].map(k=>nv(v.cards.filter(g=>sc(g)===k))),renderCan);
   const can=$('can');can.replaceChildren();
   // in ordine di popolarità: senza mozzarella, la Margherita con altri formaggi resta in cima
   if(!v.cards.length)can.append(el('div',{class:'empty'},L.noCan));
-  const cs=merge(v.cards);cs.slice(0,80).forEach(g=>can.append(pizzaRow(g)));
+  const cs=merge(v.cards.filter(g=>sc(g)===cur));putCards(can,cs,80);
   if(cs.length>80)can.append(el('div',{class:'empty'},L.more1(cs.length-80)));
-  $('nearT').textContent=L.near(v.near.length);
+  const ns=v.near.filter(g=>sn(g)===cur);$('nearT').textContent=L.near(ns.length)+' · '+L.seg[cur];
   const nr=$('near');nr.replaceChildren();
-  merge(v.near).slice(0,30).forEach(g=>nr.append(pizzaRow(g,p=>el('div',{class:'meta miss'},L.miss+bn(missing(p,h)[0])))));
+  putCards(nr,merge(ns),30,p=>el('div',{class:'meta miss'},L.miss+bn(missing(p,h)[0])));
 }
 function renderCanFilt(){renderPills('can',$('canFilt'),renderCan)}
 $('hgo').onclick=()=>$('canSec').scrollIntoView({behavior:'smooth'});
 $('hq').addEventListener('input',renderHave);
-$('clrHave').onclick=()=>{st.have=[];save();renderHave();renderCan()};
+$('clrHave').onclick=()=>undoable('have',L.undoH,()=>{st.have=[];save();renderHave();renderCan();renderShop()});
 
 // 2. Serata
 function addPlan(i){const x=st.plan.find(r=>r.i===i);if(x)x.q++;else st.plan.push({i,q:1});save();renderPlan();toast(L.added+pn(PZ(i)))}
@@ -243,7 +272,7 @@ function alike(a,b){const x=core(a),y=core(b);if(!x.size||!y.size)return false;c
 // again: accetta anche un'altra versione di una pizza già scelta
 function pick(cands,chosen,cat,again){
   const used=new Set();chosen.forEach(i=>PZ(i)[4].forEach(b=>used.add(b)));
-  const gs=groups(cands.filter(i=>(cat==null||(cat===0?PZ(i)[2]===0:PZ(i)[2]!==0))&&!chosen.some(c=>(!again&&(P[c%VAR][0]===P[i%VAR][0]||alike(c,i)))||pn(PZ(c)).toLowerCase()===pn(PZ(i)).toLowerCase())));
+  const gs=groups(cands.filter(i=>(cat==null||PZ(i)[2]===cat)&&!chosen.some(c=>(!again&&(P[c%VAR][0]===P[i%VAR][0]||alike(c,i)))||pn(PZ(c)).toLowerCase()===pn(PZ(i)).toLowerCase())));
   let best=null,bs=-1e9;
   for(const g of gs){const p=PZ(g.ids[0]);let sh=0,nw=0;
     for(const b of p[4]){if(PANTRY.has(b))continue;used.has(b)?sh++:nw++}
@@ -266,10 +295,12 @@ function renderPlan(){
   $('nb').hidden=!tot;$('nb').textContent=tot;
   $('nlab').textContent=t==2?L.nTg:L.nPz;$('slipTipo').textContent=L.tipiS[t];
   if(!st.plan.length)box.append(el('div',{class:'empty'},L.planE));
-  st.plan.forEach((r,k)=>{const p=PZ(r.i);
+  SEG.forEach((_,z)=>{const rs=st.plan.filter(r=>segOf(PZ(r.i))===z);if(!rs.length)return;
+    box.append(el('h3',{class:'sh b-'+SEG[z]},el('i',{'aria-hidden':'true'}),L.seg[z]+' · '+rs.reduce((a,r)=>a+r.q,0)));
+    rs.forEach(r=>{const k=st.plan.indexOf(r),p=PZ(r.i);
     const q=el('div',{class:'qty'},el('button',{'aria-label':r.q>1?L.minus:L.rem,title:r.q>1?L.minus:L.rem,onclick:()=>{r.q>1?r.q--:st.plan.splice(k,1);save();renderPlan()}},r.q>1?'−':'×'),el('b',{},String(r.q)),el('button',{'aria-label':L.plus,onclick:()=>{r.q++;save();renderPlan()}},'+'));
-    const act=el('div',{class:'act'},el('button',{class:'s',onclick:()=>{const others=st.plan.filter((_,j)=>j!==k).map(x=>x.i);const x=pick(pool().filter(i=>i!==r.i&&pn(PZ(i))!==pn(p)),others,p[2]===0?0:1)??pick(pool().filter(i=>i!==r.i&&pn(PZ(i))!==pn(p)),others,null);if(x!=null){r.i=x;save();renderPlan()}else toast(L.noAlt)}},L.swap));
-    box.append(el('div',{class:'pl'},el('div',{},el('b',{},dot(p),pn(p)),el('div',{class:'ing'},pi(p)),AFTER.has(p.sw)?el('div',{class:'ing swap'},cap(low(p.sw))+L.after):null),el('div',{class:'ctl'},q,act)))});
+    const act=el('div',{class:'act'},el('button',{class:'s',onclick:()=>{const others=st.plan.filter((_,j)=>j!==k).map(x=>x.i);const x=pick(pool().filter(i=>i!==r.i&&pn(PZ(i))!==pn(p)),others,p[2])??pick(pool().filter(i=>i!==r.i&&pn(PZ(i))!==pn(p)),others,null);if(x!=null){r.i=x;save();renderPlan()}else toast(L.noAlt)}},L.swap));
+    box.append(el('div',{class:'pl'},el('div',{},el('b',{},dot(p),pn(p)),el('div',{class:'ing'},pi(p)),AFTER.has(p.sw)?el('div',{class:'ing swap'},cap(low(p.sw))+L.after):null),el('div',{class:'ctl'},q,act)))});});
   renderShop();
 }
 const dec=(x,d)=>{const s=String(+x.toFixed(d));return EN()?s:s.replace('.',',')};
@@ -283,20 +314,28 @@ function fmt(g,b){const oil=b===138;
   if(st.unit==='g'){const r=Math.ceil(g/10-1e-9)*10;return r>=1000?dec(r/1000,2)+(oil?' l':' kg'):r+(oil?' ml':' g')}
   if(oil)return dec(Math.ceil(g/29.57*2-1e-9)/2,1)+' fl oz';
   const o=Math.ceil(g/28.35*2-1e-9)/2;return o>=16?dec(Math.ceil(g/453.6*10-1e-9)/10,1)+' lb':dec(o,1)+' oz'}
+// Righe: [ingrediente, grammi, ingredienti della ricetta che sostituisce]. Se in casa c'è un sostituto accettato, si usa quello
 function shopList(){
-  const t=+st.tipo,m=1+(+st.marg||0)/100,need=new Map();
-  for(const r of st.plan)for(const b of PZ(r.i)[4])need.set(b,(need.get(b)||0)+gram(PZ(r.i),b,t)*r.q);
-  return [...need].map(([b,g])=>[b,g*m]).sort((a,b)=>PANTRY.has(a[0])-PANTRY.has(b[0])||b[1]-a[1]);
+  const t=+st.tipo,m=1+(+st.marg||0)/100,need=new Map(),h=new Set(st.have);
+  for(const r of st.plan){const p=PZ(r.i);for(const b of p[4]){
+    const u=PANTRY.has(b)||h.has(b)?b:(SUB.get(b)||[]).find(x=>h.has(x))??b;
+    if(!need.has(u))need.set(u,{g:0,al:new Set()});const x=need.get(u);x.g+=gram(p,b,t)*r.q;if(u!==b)x.al.add(b)}}
+  return [...need].map(([b,x])=>[b,x.g*m,[...x.al]]).sort((a,b)=>PANTRY.has(a[0])-PANTRY.has(b[0])||b[1]-a[1]);
 }
+const inCasa=b=>PANTRY.has(b)||st.have.includes(b);
+const alPosto=al=>al.length?L.inst2+al.map(low).join(', '):'';
 function renderShop(){
   const box=$('shop');box.replaceChildren();const SL=shopList();
   if(!SL.length){box.append(el('div',{class:'hint'},L.shopE));return}
-  const h=new Set(st.have);
-  for(const[b,g]of SL){const pan=PANTRY.has(b);
-    box.append(el('div',{class:'li'+(pan?' pan':'')},el('span',{},bn(b),el('br'),el('small',{},(pan?L.pantry:h.has(b)?L.bought:''))),el('b',{},fmt(g,b))))}
+  const buy=SL.filter(x=>!inCasa(x[0])),got=SL.filter(x=>inCasa(x[0]));
+  const li=([b,g,al])=>el('div',{class:'li'+(inCasa(b)?' pan':'')},el('span',{},bn(b),el('br'),el('small',{},PANTRY.has(b)?L.pantry:alPosto(al))),el('b',{},fmt(g,b)));
+  box.append(el('h3',{},L.buy),...(buy.length?buy.map(li):[el('div',{class:'hint'},L.buy0)]));
+  if(got.length)box.append(el('h3',{},L.got),...got.map(li));
 }
 function shopText(){const t=+st.tipo,SL=shopList();if(!SL.length)return '';
-  return `${L.evening} – ${L.tipiS[t]}: `+st.plan.map(r=>`${r.q}× ${pn(PZ(r.i))}`).join(', ')+'\n\n'+L.spesa(+st.marg||0)+':\n'+SL.map(([b,g])=>`- ${bn(b)}: ${fmt(g,b)}`).join('\n')}
+  const row=([b,g,al])=>`- ${bn(b)}: ${fmt(g,b)}${al.length?` (${alPosto(al)})`:''}`,buy=SL.filter(x=>!inCasa(x[0])),got=SL.filter(x=>inCasa(x[0]));
+  return `${L.evening} – ${L.tipiS[t]}\n`+SEG.map((_,z)=>[L.seg[z],st.plan.filter(r=>segOf(PZ(r.i))===z)]).filter(x=>x[1].length).map(([n,l])=>`${n}: `+l.map(r=>`${r.q}× ${pn(PZ(r.i))}`).join(', ')).join('\n')
+    +`\n\n${L.spesa(+st.marg||0)}:\n`+(buy.length?buy.map(row).join('\n'):L.buy0)+(got.length?`\n\n${L.got}:\n`+got.map(row).join('\n'):'')}
 $('copy').onclick=()=>{const x=shopText();if(!x)return toast(L.shopE);if(window.Android){Android.copy(x);toast(L.copied)}else navigator.clipboard.writeText(x).then(()=>toast(L.copied),()=>toast(L.copyKo))};
 $('share').onclick=()=>{const x=shopText();if(!x)return toast(L.shopE);if(window.Android)Android.share(x);else $('copy').click()};
 const LIM={npz:[1,200],nvar:[1,20],marg:[0,50]};
@@ -304,21 +343,22 @@ $('tipo').onchange=()=>{st.tipo=+$('tipo').value;save();renderPlan()};
 for(const k in LIM){const[lo,hi]=LIM[k],c=v=>Math.min(hi,Math.max(lo,Math.round(+v)||lo));$(k).value=st[k];
   $(k).addEventListener('input',()=>{st[k]=c($(k).value);save();renderPlan()});$(k).addEventListener('change',()=>{$(k).value=st[k]})}
 $('onlyHave').checked=st.only;$('onlyHave').onchange=()=>{st.only=$('onlyHave').checked;save()};
-$('prop').onclick=propose;$('clrPlan').onclick=()=>{st.plan=[];save();renderPlan()};
+$('prop').onclick=()=>undoable('plan',L.undoP,propose);$('clrPlan').onclick=()=>undoable('plan',L.undoC,()=>{st.plan=[];save();renderPlan()});
 
 // 3. Menu
 let mSt='',lim=50;
 function renderStF(){const f=$('stF');f.replaceChildren();[['',L.allS],...L.s.map((s,i)=>[String(i),s])].forEach(([v,t])=>f.append(el('button',{class:'chip','aria-pressed':String(mSt===v),onclick:()=>{mSt=v;lim=50;renderStF();renderMenu()}},t)))}
 function renderMenu(){
-  const q=norm($('q').value.trim()),c=$('cat').value;
-  const ids=P.map((p,i)=>i).filter(i=>{const p=PZ(i);if(!visP(i))return false;if(mSt!==''&&p[1]!=mSt)return false;if(c!==''&&p[2]!=c)return false;
+  const q=norm($('q').value.trim());
+  const ids=P.map((p,i)=>i).filter(i=>{const p=PZ(i);if(!visP(i))return false;if(mSt!==''&&p[1]!=mSt)return false;
     if(!passF(p,'menu'))return false;
     if(q)return q.split(/\s+/).every(w=>norm(EN()?pn(p)+' '+p[0]+' '+p[4].map(b=>BEN[b]).join(' '):p[0]+' '+p[3]).includes(w));return true});
-  let gs=groups(ids);if(flt.menu.has('fav'))gs=gs.filter(isFav);$('mcount').textContent=L.cnt(gs.length);gs=merge(gs);
-  const box=$('menu');box.replaceChildren();gs.slice(0,lim).forEach(g=>box.append(pizzaRow(g)));
+  let gs=groups(ids);if(flt.menu.has('fav'))gs=gs.filter(isFav);const sn=g=>segOf(PZ(g.ids[0])),cur=renderSeg('menu',$('mSeg'),[0,1,2].map(k=>gs.filter(g=>sn(g)===k).length),()=>{lim=50;renderMenu()});
+  $('mcount').textContent=gs.length?'':L.none;gs=merge(gs.filter(g=>sn(g)===cur));
+  const box=$('menu');box.replaceChildren();putCards(box,gs,lim);
   $('more').hidden=gs.length<=lim;
 }
-$('q').addEventListener('input',()=>{lim=50;renderMenu()});$('cat').onchange=()=>{lim=50;renderMenu()};
+$('q').addEventListener('input',()=>{lim=50;renderMenu()});
 $('more').onclick=()=>{lim+=50;renderMenu()};
 
 // Tab
@@ -340,7 +380,7 @@ function applyLang(){
   document.querySelectorAll('[data-i]').forEach(e=>e.textContent=L[e.dataset.i]);
   document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=L[e.dataset.ph]);
   document.querySelectorAll('[data-al]').forEach(e=>e.setAttribute('aria-label',L[e.dataset.al]));
-  opts('tipo',L.tipi.map((x,i)=>[i,x]),st.tipo);opts('cat',[['',L.all],...L.c.map((x,i)=>[i,x])],$('cat').value);
+  opts('tipo',L.tipi.map((x,i)=>[i,x]),st.tipo);
   $('sLang').value=st.lang;opts('sUnit',[['oz',L.unitI],['g',L.unitM]],st.unit);opts('sTh',Object.entries(L.th),st.th);
   legend($('leg1'));legend($('leg2'));renderAll();navH()}
 applyTheme();applyLang();
