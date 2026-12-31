@@ -13,8 +13,8 @@ android {
         minSdk 26
         targetSdk 36
         // A ogni nuova versione caricata su Play: versionCode +1
-        versionCode 7
-        versionName '2.1'
+        versionCode 8
+        versionName '2.2'
     }
     signingConfigs {
         play {

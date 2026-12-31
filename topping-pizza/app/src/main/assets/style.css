@@ -190,3 +190,4 @@ nav button[aria-selected=true]{background:none;color:var(--ink);border-color:var
 @media(min-width:900px){.banco,.slip,.bin,.rbar{margin-left:0;margin-right:0}#t-serata .slip{top:10px}.vs{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}}
 .vs{grid-template-columns:repeat(auto-fill,minmax(min(100%,5.900em),1fr))}.nm{overflow-wrap:break-word}.info{flex-wrap:wrap}.hpr{flex:1 1 12.6em}.hpr b{overflow-wrap:break-word}
 @media(min-width:900px){.vs{grid-template-columns:repeat(auto-fill,minmax(7.5em,1fr))}}
+.addi{display:block;margin-top:6px;min-height:44px;padding:6px 14px;border:1.5px solid var(--basil);background:none;color:var(--basil);font-weight:700;font-size:15px;text-align:left}.adv .addi{margin:0 0 12px 52px}html{overflow-anchor:none}

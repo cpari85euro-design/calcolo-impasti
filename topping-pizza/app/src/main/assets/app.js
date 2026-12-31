@@ -203,7 +203,7 @@ function pizzaRow(m,extra){
       const names=[...new Set(g.ids.filter(i=>!EN()||CLASSIC[P[i%VAR][0]]).map(i=>pn(PZ(i))))].filter(n=>n!==pn(p));
       for(const b of p[4])gr.append(el('div',{},el('span',{text:bn(b)}),el('span',{text:fmt1(gram(p,b,t),b)})));
       row.append(gr,el('div',{class:'meta wide'},`${L.c[p[2]]} · ${L.s[p[1]]} · ${L.kind[cur>=VAR?2:cur>=ESS?0:1]}`+(names.length&&!p.sw?` · ${L.also}${names.slice(0,3).join(', ')}${names.length>3?'…':''}`:'')),el('button',{class:'p wide',onclick:plus},p.dub?L.addAny:L.add))}};
-  row.addEventListener('click',e=>{if(e.target.closest('.gr,.vers'))return;open=!open;fill()});fill();
+  row.addEventListener('click',e=>{if(e.target.closest('.gr,.vers,.addi'))return;open=!open;fill()});fill();
   return row;
 }
 
@@ -268,7 +268,7 @@ function renderCan(){
   $('canT').textContent=L.can(c.length);$('canD').textContent=c.length?L.det(recs.length,nv):L.noCan;
   renderList('can',c,LIMC);
   $('nearT').textContent=L.near(nr.length);
-  renderList('near',nr,LIMN,p=>el('div',{class:'meta miss'},L.miss+bn(missing(p,h)[0])));aim=false;
+  renderList('near',nr,LIMN,p=>addBtn(missing(p,h)[0]));aim=false;
   // Nessun ingrediente scelto resta senza risposta
   const F=focus(),un=[...new Set([...F,...taste()])].filter(b=>!all.cards.some(m=>m.recs.some(g=>g.vers.some(i=>uses(PZ(i),b))))).slice(0,3);
   $('ans').replaceChildren(...un.map(b=>{const best=new Map();for(const m of all.near)for(const g of m.recs){const p=first(g);if(!uses(p,b))continue;const x=missing(p,h)[0],y=best.get(x)||{n:0,p};y.n+=g.n;best.set(x,y)}
@@ -298,11 +298,19 @@ function renderBuy(){
   $('buyH').textContent=l.length?L.buyH:L.buyN;
   for(const x of l){const on=sim===x.b,w=el('div',{class:'adv'+(on?' on':'')});
     w.append(el('button',{class:'advb','aria-expanded':String(on),'data-b':x.b,onclick:()=>{sim=on?null:x.b;renderBuy()}},tileIcon(x.b),el('span',{},el('b',{},bn(x.b)+': '+L.newG(x.gs.length)),el('small',{},(x.v?L.newV(x.v)+'. ':'')+x.ex.map(i=>pn(P[i])).join(', ')))));
+    w.append(addBtn(x.b));
     if(on){w.append(el('p',{class:'hint'},L.simH));putCards(w,x.gs,LIMC);
-      w.append(el('div',{class:'btns'},el('button',{onclick:()=>gotIt(x.b)},L.have1),el('button',{onclick:()=>{sim=null;renderBuy()}},L.close)))}
+      w.append(el('div',{class:'btns'},el('button',{onclick:()=>{sim=null;renderBuy()}},L.close)))}
     box.append(w)}}
 // "Ce l'ho": solo qui un acquisto passa in dispensa
-function gotIt(b){const back=()=>{save();renderHave();renderCan();renderShop()};setHave(b,true);back();toast(L.putIn+low(b),()=>{setHave(b,false);back()})}
+// Dopo l'aggiunta la pagina resta dov'era: stessa posizione nell'elenco, anche se sopra compaiono pizze nuove
+function gotIt(b,from){
+  const row=from&&from.closest('#near .res'),k=row?[...document.querySelectorAll('#near .res')].indexOf(row):-1,sec=from&&from.closest('.anc'),y=row?row.getBoundingClientRect().top:sec?sec.getBoundingClientRect().top:0;
+  const back=()=>{save();renderHave();renderCan();clearTimeout(renderCan.t);renderBuy();renderShop();renderPlan()};
+  const n0=+$('hn').textContent;setHave(b,true);back();
+  if(sec){const l=document.querySelectorAll('#near .res'),e=k<0?sec:l[Math.min(k,l.length-1)]||$('nearSec');scrollBy(0,e.getBoundingClientRect().top-y)}
+  const n=+$('hn').textContent-n0;toast(L.putIn+low(b)+(n>0?'. '+L.plusN(n):''),()=>{const y=sec?sec.getBoundingClientRect().top:0;setHave(b,false);back();if(sec)scrollBy(0,sec.getBoundingClientRect().top-y)})}
+const addBtn=b=>el('button',{class:'addi',onclick:e=>{e.stopPropagation();gotIt(b,e.currentTarget)}},'+ '+L.addI(low(b)));
 function renderCanFilt(){for(const k of['can','near'])renderPills(k,$(k+'Filt'),()=>{lims[k]=k==='can'?LIMC:LIMN;renderCan()})}
 $('hnext').onclick=()=>{hi++;renderHero();pop()};
 const goBuy=()=>{goTab('comprato');$('buySec').scrollIntoView({behavior:'smooth'})};$('hbuy').onclick=goBuy;
