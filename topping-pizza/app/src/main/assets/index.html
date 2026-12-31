@@ -9,7 +9,7 @@
 </head>
 <body>
 <div class="wrap">
-<div class="top"><h1><span data-i="a1"></span> <i data-i="a2"></i></h1><div class="r"><button id="th" data-al="set">⚙️</button></div></div>
+<div class="top"><h1><span data-i="a1"></span> <i data-i="a2"></i></h1><div class="r"><button id="th" data-al="set"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button></div></div>
 <nav role="tablist">
 <button role="tab" data-t="comprato" aria-selected="true" data-i="t1"></button>
 <button role="tab" data-t="serata"><span data-i="t2"></span><span class="badge" id="nb" hidden></span></button>
@@ -17,21 +17,30 @@
 </nav>
 
 <section class="tab on" id="t-comprato">
-<div class="hero" id="hero"><div id="live"></div><div class="n" id="hn">0</div><div class="t"><b id="ht"></b><small id="hs"></small></div><button id="hgo" data-i="see"></button></div>
+<div class="hero" id="hero"><button id="live" data-al="see"></button><div class="t"><div class="cnt"><b id="hn">0</b> <span id="ht"></span></div><small id="hs"></small><div class="hpr"><span id="hp"></span><button id="hnext" data-al="another">↻</button></div><div class="hb"><button id="hgo" data-i="see"></button><button id="hbuy" data-i="buyQ"></button></div></div></div>
+<div id="mini"><button id="mgo"><b id="mn">0</b> <span data-i="see"></span></button></div>
 <div class="sec">
-<h2 data-i="h1"></h2>
-<p class="hint" style="margin-top:0" data-i="hint1"></p>
-<input id="hq" type="search" data-ph="hq" style="margin-top:8px">
+<div class="selr"><h2 id="selT"></h2><span class="hint" id="selH" data-i="hint1"></span></div>
+<div id="sel" class="pills"></div>
+<input id="hq" type="search" data-ph="hq" data-al="hq">
 <div id="have"></div>
 <div class="btns"><button class="s" id="clrHave" data-i="clear"></button></div>
 </div>
-<div class="sec" id="canSec">
-<h2 id="canT"></h2>
+<div class="sec anc" id="canSec">
+<h2 id="canT"></h2><p class="hint" id="canD"></p><div id="ans"></div>
 <div id="canSeg" class="seg"></div>
-<div id="canFilt" class="pills"></div><div class="legend" id="leg1"></div>
-<div id="can"></div>
-<h3 id="nearT"></h3>
-<div id="near"></div>
+<div id="canFilt" class="pills"></div>
+<div id="can"></div><button id="canMore" class="all" hidden></button>
+</div>
+<div class="sec anc" id="buySec">
+<h2 data-i="buyT"></h2><p class="hint" id="buyH"></p>
+<div id="buy"></div>
+</div>
+<div class="sec anc" id="nearSec">
+<h2 id="nearT"></h2>
+<div id="nearSeg" class="seg"></div>
+<div id="nearFilt" class="pills"></div>
+<div id="near"></div><button id="nearMore" class="all" hidden></button>
 </div>
 </section>
 
@@ -48,7 +57,7 @@
 <div class="btns"><button class="p" id="prop" data-i="prop"></button><button id="clrPlan" data-i="empty"></button></div>
 <p class="hint" data-i="hintP"></p>
 </div>
-<div class="sec"><h2><span data-i="planT"></span> <span id="tot" style="color:var(--mut);font-weight:500"></span></h2><div id="plan"></div></div>
+<div class="sec"><h2><span data-i="planT"></span> <span id="tot" style="color:var(--mut);font-weight:500"></span></h2><div id="note" hidden></div><div id="plan"></div></div>
 </div>
 <div class="slip">
 <h2><span data-i="shop"></span><span id="slipTipo" style="font-weight:500;font-size:15px"></span></h2>
@@ -63,11 +72,12 @@
 <label for="q" data-i="q"></label><input id="q" type="search" data-ph="qp">
 <div class="seg" id="mSeg" style="margin-top:10px"></div>
 <div class="chips" id="stF"></div>
-<div class="pills" id="mFilt" style="margin-top:10px"></div><div class="legend" id="leg2"></div>
+<div class="pills" id="mFilt" style="margin-top:10px"></div>
 </div>
 <div class="sec"><div class="hint" id="mcount" style="margin:0 0 4px"></div><div id="menu"></div><div class="btns"><button id="more" data-i="show" hidden></button></div></div>
 </section>
 </div>
+<button id="goShop" class="p" hidden></button>
 <div class="toast" id="toast" role="status"></div>
 <dialog id="dlg"><h2 data-i="set"></h2>
 <label for="sLang" data-i="lang"></label><select id="sLang"><option value="en">English</option><option value="it">Italiano</option></select>

@@ -50,5 +50,5 @@ Per ogni aggiornamento aumenta `versionCode` in `app/build.gradle`.
 Per compilare una nuova versione copiali qui, accanto a questa guida, e toglili prima di condividere la cartella.
 
 ## File già pronti
-- `topping-pizza-1.4-PLAY.aab`: da caricare su Play.
-- `topping-pizza-1.4-PROVA.apk`: da installare sul telefono per provarla. Disinstallala prima di installare la versione da Play, perché la firma è diversa.
+- `topping-pizza-2.0-PLAY.aab`: da caricare su Play.
+- `topping-pizza-2.0-PROVA.apk`: da installare sul telefono per provarla. Disinstallala prima di installare la versione da Play, perché la firma è diversa.

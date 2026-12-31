@@ -9,20 +9,22 @@ Tocca gli ingredienti che hai: vedi le pizze che puoi fare e la lista spesa.
 **Descrizione completa (max 4000)**
 Hai mozzarella, mezza cipolla e un po' di salsiccia? Tocca quello che hai in casa e scopri subito quali pizze puoi fare.
 
-HO COMPRATO
-• Scegli gli ingredienti, divisi per reparto, e guarda la pizza comporsi
+DISPENSA
+• Scegli gli ingredienti, divisi per reparto, e guarda una pizza che puoi fare davvero
 • Vedi le pizze che puoi fare e quelle a cui manca un solo ingrediente
+• Segna l'ingrediente che vuoi usare: le sue pizze passano davanti
+• Un solo acquisto in più: l'app ti dice quale apre più gusti nuovi
 • Niente mozzarella? L'app propone le pizze con la provola, lo stracchino o un altro formaggio che hai già
 
 SERATA
 • Indica quante pizze ti servono e quanti gusti diversi vuoi
-• L'app propone pizze che condividono gli ingredienti: compri meno e sprechi meno
+• L'app parte da quello che hai in casa, così compri meno prodotti diversi
 • Ottieni la lista della spesa in grammi, divisa tra cosa comprare e cosa hai già, e la condividi con un tocco
 
 MENU
 • Oltre 1.000 combinazioni, dalla Margherita alla Diavola, con pizze bianche, calzoni e focacce
 • Cerca per nome o ingrediente
-• Rosse e bianche separate, con filtri per vegetariana, piccante e mare
+• Rosse e bianche separate, con filtri per pizze senza carne e pesce, piccanti e di mare
 • Salva le tue preferite
 
 PER CHI FA LA PIZZA IN CASA
