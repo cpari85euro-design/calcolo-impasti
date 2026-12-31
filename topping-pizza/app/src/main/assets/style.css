@@ -188,5 +188,5 @@ nav button[aria-selected=true]{background:none;color:var(--ink);border-color:var
 .qv b{position:relative;z-index:1;color:#fff;font-size:24px;font-stretch:78%;font-weight:800;text-shadow:0 1px 2px #000a}.slip .tile.got{border:0;padding:0;background:none;color:var(--sti)}html:not([data-th=dark]) .qv{background:linear-gradient(#586166,#6a747a)}
 .toast{bottom:calc(var(--navh,62px) + 74px);z-index:9}
 @media(min-width:900px){.banco,.slip,.bin,.rbar{margin-left:0;margin-right:0}#t-serata .slip{top:10px}.vs{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}}
-.vs{grid-template-columns:repeat(auto-fill,minmax(min(100%,5.900em),1fr))}.nm{overflow-wrap:break-word}.info{flex-wrap:wrap}.hpr{flex:1 1 11.2em}.hpr b{overflow-wrap:break-word}
+.vs{grid-template-columns:repeat(auto-fill,minmax(min(100%,5.900em),1fr))}.nm{overflow-wrap:break-word}.info{flex-wrap:wrap}.hpr{flex:1 1 12.6em}.hpr b{overflow-wrap:break-word}
 @media(min-width:900px){.vs{grid-template-columns:repeat(auto-fill,minmax(7.5em,1fr))}}
