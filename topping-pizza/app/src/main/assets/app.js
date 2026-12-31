@@ -61,8 +61,6 @@ const REPARTO={'Latticini':'Latticini e formaggi','Formaggi':'Latticini e formag
 const CONS=/olive|capperi|sottaceti|mais|fagiol|piselli|ceci|carciofini|pomodori secchi|crauti|jalape/i,FRESH=/datterin|ciliegin|piennolo|freschi/i;
 const reparto=i=>{const b=B[i];if(b[1]==='Pomodoro'&&FRESH.test(b[0]))return 'Ortofrutta';if(b[1]==='Verdure'&&CONS.test(b[0]))return 'Conserve';return REPARTO[b[1]]||'Altro'};
 const REPS=['Latticini e formaggi','Salumi e carne','Ortofrutta','Pesce','Conserve','Salse e condimenti','Dispensa','Altro'];
-// Icona del reparto: quella di un suo ingrediente tipico
-const REPI={'Latticini e formaggi':27,'Salumi e carne':59,'Ortofrutta':7,'Pesce':77,'Conserve':125,'Salse e condimenti':158,'Dispensa':140,'Altro':160};
 const GRP=i=>B[i][1];
 const isMeat=b=>GRP(b)==='Salumi'||GRP(b)==='Carne'||/carne/i.test(B[b][0]),isFish=b=>GRP(b)==='Pesce'||/pesce|gamberi/i.test(B[b][0]);
 const isVeg=b=>(GRP(b)==='Verdure'||GRP(b)==='Frutta'||/verdur/i.test(B[b][0]))&&!PANTRY.has(b);
@@ -188,7 +186,7 @@ function pizzaRow(m,extra){
   const chips=(title,list,c='')=>el('div',{class:'vers '+c},el('span',{class:'meta'},title),...list.map(([t,on,f])=>el('button',{class:'chip','aria-pressed':String(on),onclick:e=>{e.stopPropagation();const x=e.target.parentNode.scrollLeft;f();fill();const s=row.querySelector('.scorri');if(s&&c)s.scrollLeft=x}},t)));
   const fill=()=>{
     const p=PZ(cur),vers=g.vers||[cur],fv=isFav(m);
-    const star=el('button',{class:'star','aria-pressed':String(fv),'aria-label':L.fav,title:L.fav,onclick:e=>{e.stopPropagation();if(isFav(m))st.fav=st.fav.filter(x=>!m.ids.some(i=>P[i%VAR][0]===x));else st.fav.push(p.orig||p[0]);save();fill()}},fv?'★':'☆');
+    const star=el('button',{class:'star','aria-pressed':String(fv),'aria-label':L.fav,title:L.fav,onclick:e=>{e.stopPropagation();if(isFav(m))st.fav=st.fav.filter(x=>!m.ids.some(i=>P[i%VAR][0]===x));else st.fav.push(p.orig||p[0]);save();fill()}},fv?'♥':'♡');
     const plus=e=>{e.stopPropagation();if(p.dub&&!warned){warned=open=true;fill();return}addPlan(cur)};
     const body=el('div',{class:'tx'},el('b',{role:'button',tabindex:'0','aria-expanded':String(open),onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();row.click();row.querySelector('b').focus()}}},pn(p)),el('div',{class:'ing'},pi(p)));
     if(extra)body.append(extra(p));if(p.dub)body.append(el('div',{class:'meta miss'},L.dub));
@@ -213,39 +211,37 @@ function pizzaRow(m,extra){
 const USE=B.map(()=>0);P.forEach(p=>p[4].forEach(b=>USE[b]++));
 // In vista i più usati per reparto; gli altri sotto "Mostra tutti". Fontal: poche ricette, ma è comune e sostituisce la mozzarella
 const PIN=new Set([40]),TOPN={'Latticini e formaggi':15},allRep=new Set();
-const openRep=new Set(['Latticini e formaggi','Salumi e carne','Ortofrutta']);
 const tileIcon=i=>{const e=el('span',{class:'e','aria-hidden':'true'});e.innerHTML=icona(i);return e};
+// Il banco: vaschetta piena = ce l'hai, vuota = non ce l'hai. rep '' = solo quello che hai in casa
+const CASA='';let rep=null;
+const vasca=(i,on)=>{const v=el('span',{class:'v'}),up=on=>{v.replaceChildren(on?el('img',{src:vascaImg(i),alt:'',draggable:'false'}):tileIcon(i))};v.up=up;up(on);return v};
+const useFirst=b=>{const on=!st.want.includes(b);st.want=st.want.filter(x=>x!==b);if(on)st.want.push(b);hi=0;aim=true;save();renderHave();renderCan()};
+function renderReps(h){
+  const n=r=>r===CASA?st.have.length:B.filter((b,i)=>h.has(i)&&!PANTRY.has(i)&&visB(i)&&reparto(i)===r).length;
+  const box=$('reps'),x=box.scrollLeft;box.replaceChildren(...[CASA,...REPS].map(r=>el('button',{class:'rp','aria-pressed':String(r===rep&&!$('hq').value.trim()),onclick:()=>{rep=r;$('hq').value='';$('hqb').hidden=true;renderHave();const t=$('banco').getBoundingClientRect().top;if(t<0)$('banco').scrollIntoView()}},r===CASA?L.casa:L.repS[r]||L.rep[r]||r,n(r)?el('small',{},String(n(r))):null)));box.scrollLeft=x}
 function renderHave(){
-  const box=$('have');box.replaceChildren();const fq=norm($('hq').value.trim());
-  const byR=new Map(REPS.map(r=>[r,[]]));B.forEach((b,i)=>byR.get(reparto(i)).push(i));
-  const h=haveSet();
-  for(const[r,ids]of byR){
-    const vis=ids.filter(i=>visB(i)&&(!fq||norm(B[i][0]+' '+BEN[i]).includes(fq)));if(!vis.length)continue;
-    vis.sort((a,b)=>(PANTRY.has(a)-PANTRY.has(b))||((USE[b]||0)-(USE[a]||0)));
-    const nTop=TOPN[r]||12,cutR=!fq&&vis.length>nTop+3,top=new Set(cutR?[...vis.filter(i=>PIN.has(i)),...vis.filter(i=>!PIN.has(i))].slice(0,nTop):vis);
-    const cnt=el('span',{class:'c'});const upd=()=>{const n=ids.filter(i=>visB(i)&&h.has(i)&&!PANTRY.has(i)).length;cnt.textContent=n||''};upd();
-    const d=el('details',{class:'rep'},el('summary',{},tileIcon(REPI[r]),L.rep[r]||r,cnt));if(fq||openRep.has(r))d.open=true;
-    d.addEventListener('toggle',()=>{if(!fq){d.open?openRep.add(r):openRep.delete(r)}});
-    const t=el('div',{class:'tiles'});
-    for(const i of vis){if(cutR&&!allRep.has(r)&&!top.has(i)&&!h.has(i)&&!PANTRY.has(i))continue;
-      const tl=el('button',{class:'tile','aria-pressed':String(h.has(i)),title:EN()?BEN[i]:B[i][0]},tileIcon(i),el('span',{},bn(i)));
-      tl.onclick=()=>{const on=!h.has(i);setHave(i,on);on?h.add(i):h.delete(i);tl.setAttribute('aria-pressed',String(h.has(i)));upd();save();renderCan();renderShop();pop()};
-      t.append(tl)}
-    d.append(t);
-    if(cutR)d.append(el('button',{class:'s all',onclick:()=>{allRep.has(r)?allRep.delete(r):allRep.add(r);renderHave()}},allRep.has(r)?L.lessI:L.allI(vis.length)));
-    box.append(d)}
-}
-// Quello che c'è in dispensa: un tocco sull'ingrediente = "voglio usare questo"
-function renderSel(){
-  const box=$('sel');box.replaceChildren();$('selT').textContent=st.have.length?L.selT+' ('+st.have.length+')':L.noHave;$('selH').hidden=!st.have.length;
-  for(const b of st.have.slice().reverse())box.append(el('button',{class:'pill want','aria-pressed':String(st.want.includes(b)),'aria-label':L.sel+': '+bn(b),onclick:()=>{const on=!st.want.includes(b);st.want=st.want.filter(x=>x!==b);if(on)st.want.push(b);hi=0;aim=true;save();renderCan()}},(st.want.includes(b)?'★ ':'☆ ')+cap(low(b))))}
+  if(rep==null)rep=st.have.length>3?CASA:REPS[0];
+  const box=$('have'),fq=norm($('hq').value.trim()),h=haveSet();renderReps(h);
+  let vis=fq?B.map((_,i)=>i).filter(i=>visB(i)&&norm(B[i][0]+' '+BEN[i]).includes(fq)):rep===CASA?st.have.slice().reverse():B.map((_,i)=>i).filter(i=>visB(i)&&reparto(i)===rep);
+  if(fq||rep!==CASA)vis.sort((a,b)=>(PANTRY.has(a)-PANTRY.has(b))||((USE[b]||0)-(USE[a]||0)));
+  const nTop=TOPN[rep]||12,cut=!fq&&rep!==CASA&&vis.length>nTop+3,all=vis.length;
+  if(cut&&!allRep.has(rep)){const top=new Set([...vis.filter(i=>PIN.has(i)),...vis.filter(i=>!PIN.has(i))].slice(0,nTop));vis=vis.filter(i=>top.has(i)||h.has(i)||PANTRY.has(i))}
+  const t=el('div',{class:'vs'});
+  for(const i of vis){
+    const v=vasca(i,h.has(i)),w=st.want.includes(i),tl=el('button',{class:'tile','aria-pressed':String(h.has(i)),title:EN()?BEN[i]:B[i][0]},v,w&&h.has(i)?el('i',{class:'cart'},L.first1):null,el('span',{class:'nm'},bn(i)));
+    tl.onclick=()=>{const on=!h.has(i);setHave(i,on);on?h.add(i):h.delete(i);tl.setAttribute('aria-pressed',String(on));v.up(on);v.classList.toggle('fill',on);save();renderReps(h);renderCan();renderShop();pop()};
+    t.append(rep===CASA&&!fq?el('div',{},tl,el('button',{class:'prima','aria-pressed':String(w),'aria-label':L.sel+': '+bn(i),onclick:()=>useFirst(i)},w?L.first1:L.first0)):tl)}
+  box.replaceChildren(t);if(!vis.length)box.append(el('p',{class:'hint'},fq?L.noIng:L.noHave));
+  if(cut)box.append(el('button',{class:'s all',onclick:()=>{allRep.has(rep)?allRep.delete(rep):allRep.add(rep);renderHave()}},allRep.has(rep)?L.lessI:L.allI(all)));
+  $('clrHave').hidden=!!fq||rep!==CASA||!st.have.length}
+$('hqo').onclick=()=>{const o=$('hqb').hidden;$('hqb').hidden=!o;if(o)$('hq').focus();else{$('hq').value='';renderHave()}};
 // La pizza in alto è sempre una pizza vera: fattibile subito o, se non ce n'è, con un solo acquisto
 let hi=0,aim=false,hero=[];
 function renderHero(){
   const n=hero.length,m=n?hero[hi%n]:null;$('hnext').hidden=n<2;
-  if(!m){$('live').innerHTML=pizzaSVG([],4);$('hp').textContent=L.noCan;return}
+  if(!m){$('live').innerHTML=pizzaSVG([],4);$('hp').textContent=L.noCan;$('hm').textContent='';return}
   const id=(m.recs[0].vers||m.recs[0].ids)[0],p=PZ(id),ms=missing(p,haveSet());
-  $('live').innerHTML=pizzaSVG(p[4],id);$('hp').textContent=pn(p)+(ms.length?' · '+L.miss.toLowerCase()+low(ms[0]):'')}
+  $('live').innerHTML=pizzaSVG(p[4],id);$('hp').textContent=pn(p);$('hm').textContent=ms.length?L.miss+low(ms[0]):''}
 function pop(){const e=$('live');e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
 // Pizze complete e pizze a cui manca un ingrediente, con i filtri f. La stessa funzione serve Dispensa e consigli d'acquisto
 function calc(h,f){
@@ -267,7 +263,7 @@ function renderCan(){
   if(!memo.has(''))memo.set('',calc(h,()=>true));
   const all=memo.get(''),c=get('can').cards,nr=get('near').near,n=all.cards.length;
   $('hn').textContent=$('mn').textContent=n;$('ht').textContent=L.poss(n);$('hs').textContent=L.with(all.near.length);
-  hero=n?all.cards:all.near;renderHero();renderSel();
+  hero=n?all.cards:all.near;renderHero();
   const recs=c.flatMap(m=>m.recs),nv=recs.reduce((a,g)=>a+g.vers.filter(i=>i>=VAR).length,0);
   $('canT').textContent=L.can(c.length);$('canD').textContent=c.length?L.det(recs.length,nv):L.noCan;
   renderList('can',c,LIMC);
@@ -310,8 +306,10 @@ function gotIt(b){const back=()=>{save();renderHave();renderCan();renderShop()};
 function renderCanFilt(){for(const k of['can','near'])renderPills(k,$(k+'Filt'),()=>{lims[k]=k==='can'?LIMC:LIMN;renderCan()})}
 $('hnext').onclick=()=>{hi++;renderHero();pop()};
 const goBuy=()=>{goTab('comprato');$('buySec').scrollIntoView({behavior:'smooth'})};$('hbuy').onclick=goBuy;
-// Scorciatoia ai risultati: solo mentre si scelgono gli ingredienti
-addEventListener('scroll',()=>$('mini').classList.toggle('on',$('hero').getBoundingClientRect().bottom<70&&$('canSec').getBoundingClientRect().top>innerHeight*.6),{passive:true});
+// Sopra le schede in basso: "Vedi le pizze" mentre si riempiono le vaschette, "Vai alla spesa" nella Serata
+const dock=()=>{const b=$('t-comprato').classList.contains('on');$('mgo').hidden=!(b&&$('hero').getBoundingClientRect().bottom<40&&$('canSec').getBoundingClientRect().top>innerHeight-150);
+  $('goShop').hidden=!(st.plan.length&&$('t-serata').classList.contains('on')&&$('slip').getBoundingClientRect().top>innerHeight*.7)};
+addEventListener('scroll',dock,{passive:true});
 $('hgo').onclick=$('live').onclick=$('mgo').onclick=()=>$('canSec').scrollIntoView({behavior:'smooth'});
 $('hq').addEventListener('input',renderHave);
 $('clrHave').onclick=()=>undoable('have',L.undoH,()=>{st.have=[];save();renderHave();renderCan();renderShop()});
@@ -357,14 +355,15 @@ function renderPlan(){
   if(!st.plan.length)box.append(el('div',{class:'empty'},L.planE));
   if(note&&st.plan.length!==note.got)note=null;$('note').hidden=!note;
   if(note)$('note').replaceChildren(el('span',{},(note.few?L.noteV:L.noteN)(note.got,note.ask)),note.few?el('button',{class:'s',onclick:goBuy},L.noteB):'');
+  title();$('cfgT').textContent=L.cfg(Math.max(1,+st.npz||1),Math.max(1,+st.nvar||1),t)+' · '+L.tipiS[t];if(!st.plan.length)$('cfg').open=true;const h=haveSet();
   SEG.forEach((_,z)=>{const rs=st.plan.filter(r=>segOf(PZ(r.i))===z);if(!rs.length)return;
-    box.append(el('h3',{class:'sh b-'+SEG[z]},el('i',{'aria-hidden':'true'}),L.seg[z]+' · '+rs.reduce((a,r)=>a+r.q,0)));
+    box.append(el('h3',{class:'sh b-'+SEG[z]},el('i',{'aria-hidden':'true'}),L.seg[z]+' · '+rs.reduce((a,r)=>a+r.q,0)),el('div',{class:'bin'}));const com=el('div',{class:'com'});box.append(com);
     rs.forEach(r=>{const k=st.plan.indexOf(r),p=PZ(r.i);
-    const q=el('div',{class:'qty'},el('button',{'aria-label':r.q>1?L.minus:L.rem,title:r.q>1?L.minus:L.rem,onclick:()=>{r.q>1?r.q--:st.plan.splice(k,1);save();renderPlan()}},r.q>1?'−':'×'),el('b',{},String(r.q)),el('button',{'aria-label':L.plus,onclick:()=>{r.q++;save();renderPlan()}},'+'));
-    const act=el('button',{class:'swapb','aria-label':L.swap+': '+pn(p),onclick:()=>{const others=st.plan.filter((_,j)=>j!==k).map(x=>x.i);const x=pick(pool().filter(i=>i!==r.i&&pn(PZ(i))!==pn(p)&&!PZ(i).dub),others,p[2])??pick(pool().filter(i=>i!==r.i&&pn(PZ(i))!==pn(p)&&!PZ(i).dub),others,null);if(x!=null){r.i=x;save();renderPlan()}else toast(L.noAlt)}},'↻ '+L.swap);
+    const ms=missing(p,h),q=el('div',{class:'qty'},el('button',{'aria-label':(r.q>1?L.minus:L.rem)+': '+pn(p),onclick:()=>{r.q>1?r.q--:st.plan.splice(k,1);save();renderPlan()}},r.q>1?'−':'×'),el('button',{'aria-label':L.plus+': '+pn(p),onclick:()=>{r.q++;save();renderPlan()}},'+'),
+      el('button',{class:'swapb','aria-label':L.swap+': '+pn(p),title:L.swap,onclick:()=>{const others=st.plan.filter((_,j)=>j!==k).map(x=>x.i),c=pool().filter(i=>i!==r.i&&pn(PZ(i))!==pn(p)&&!PZ(i).dub),x=pick(c,others,p[2])??pick(c,others,null);if(x!=null){r.i=x;save();renderPlan()}else toast(L.noAlt)}},'↻'));
     const th=el('div',{class:'th'});th.innerHTML=pizzaSVG(p[4],r.i);
-    box.append(el('div',{class:'pl'},th,el('div',{},el('b',{},pn(p)),el('div',{class:'ing'},pi(p)),p.dub?el('div',{class:'ing miss'},L.dub):null,AFTER.has(p.sw)?el('div',{class:'ing swap'},cap(low(p.sw))+L.after):null),el('div',{class:'ctl'},q,act)))});});
-  renderShop();if(typeof slipIn!=='undefined')goS();
+    com.append(el('div',{class:'pl'},el('div',{class:'pt'},el('b',{class:'pq'},r.q+'×'),th),el('b',{class:'pn'},pn(p)),el('div',{class:'ing'},pi(p)),el('div',{class:'ing '+(ms.length?'miss':'ok')},ms.length?L.miss+ms.map(low).join(', '):L.allOk),p.dub?el('div',{class:'ing miss'},L.dub):null,AFTER.has(p.sw)?el('div',{class:'ing swap'},cap(low(p.sw))+L.after):null,q))})});
+  renderShop();dock();
 }
 const dec=(x,d)=>{const s=String(+x.toFixed(d));return EN()?s:s.replace('.',',')};
 // Quantità per una pizza
@@ -393,8 +392,9 @@ function renderShop(){
   const box=$('shop');box.replaceChildren();const SL=shopList();
   if(!SL.length){box.append(el('div',{class:'hint'},L.shopE));return}
   const buy=SL.filter(x=>!inCasa(x[0])),got=SL.filter(x=>inCasa(x[0]));
-  const li=([b,g,al])=>el('div',{class:'li'+(inCasa(b)?' pan':'')},el('span',{},bn(b),el('br'),el('small',{},[PANTRY.has(b)?L.pantry:'',alPosto(al),SPEZIE(b)||!+st.marg?'':L.use+fmt1(Math.round(g/(1+st.marg/100)),b)].filter(Boolean).join(' · '))),el('b',{},fmt(g,b)),inCasa(b)?null:el('button',{class:'s got',onclick:()=>gotIt(b)},L.have1));
-  box.append(el('h3',{},L.buy),...(buy.length?buy.map(li):[el('div',{class:'hint'},L.buy0)]));
+  const li=([b,g,al])=>el('div',{class:'li'+(inCasa(b)?' pan':'')},el('span',{},bn(b),el('br'),el('small',{},[PANTRY.has(b)?L.pantry:'',alPosto(al),SPEZIE(b)||!+st.marg?'':L.use+fmt1(Math.round(g/(1+st.marg/100)),b)].filter(Boolean).join(' · '))),el('b',{},fmt(g,b)));
+  // Da comprare: vaschette vuote con la quantità dentro. Un tocco = comprato, la vaschetta passa piena sul banco
+  box.append(el('h3',{},L.buy),buy.length?el('p',{class:'hint'},L.fillH):el('div',{class:'hint'},L.buy0),el('div',{class:'vs'},...buy.map(([b,g,al])=>el('button',{class:'tile got','aria-label':`${bn(b)}, ${fmt(g,b)}. ${L.have1}`,onclick:()=>gotIt(b)},el('span',{class:'v qv'},el('b',{},fmt(g,b))),el('span',{class:'nm'},bn(b)),el('small',{},alPosto(al)||(SPEZIE(b)||!+st.marg?'':L.use+fmt1(Math.round(g/(1+st.marg/100)),b)))))));
   if(got.length)box.append(el('h3',{},L.got),...got.map(li));
   const dv=daVerif();if(dv.length)box.append(el('h3',{class:'ver'},L.ver),...dv.map(([n,t])=>el('div',{class:'li'},el('span',{},n,el('br'),el('small',{},t)))));
 }
@@ -409,7 +409,7 @@ $('tipo').onchange=()=>{st.tipo=+$('tipo').value;save();renderPlan()};
 for(const k in LIM){const[lo,hi]=LIM[k],c=v=>Math.min(hi,Math.max(lo,Math.round(+v)||lo));$(k).value=st[k];
   $(k).addEventListener('input',()=>{st[k]=c($(k).value);save();renderPlan()});$(k).addEventListener('change',()=>{$(k).value=st[k]})}
 $('onlyHave').checked=st.only;$('onlyHave').onchange=()=>{st.only=$('onlyHave').checked;save()};
-$('prop').onclick=()=>undoable('plan',L.undoP,propose);$('clrPlan').onclick=()=>undoable('plan',L.undoC,()=>{st.plan=[];save();renderPlan()});
+$('prop').onclick=()=>{undoable('plan',L.undoP,propose);if(st.plan.length){$('cfg').open=false;scrollTo(0,0)}};$('clrPlan').onclick=()=>undoable('plan',L.undoC,()=>{st.plan=[];save();renderPlan()});
 
 // 3. Menu
 let mSt='',lim=50;
@@ -427,12 +427,11 @@ function renderMenu(){
 $('q').addEventListener('input',()=>{lim=50;renderMenu()});
 $('more').onclick=()=>{lim+=50;renderMenu()};
 
-// "Vai alla spesa": visibile in Serata finché la lista non è sullo schermo
-let slipIn=false;const goS=()=>{$('goShop').hidden=!(st.plan.length&&$('t-serata').classList.contains('on')&&!slipIn)};
-new IntersectionObserver(e=>{slipIn=e[0].isIntersecting;goS()},{rootMargin:'0px 0px -120px 0px'}).observe(document.querySelector('.slip'));
-$('goShop').onclick=()=>document.querySelector('.slip').scrollIntoView({behavior:'smooth'});
+$('goShop').onclick=()=>$('slip').scrollIntoView({behavior:'smooth'});
+// Titolo della schermata: sul banco parla la pizza, altrove dice dove sei
+function title(){const t=document.querySelector('.tab.on').id.slice(2),n=st.plan.reduce((a,r)=>a+r.q,0);$('top').className='top '+t;$('ttl').textContent=t==='serata'?L.stasera(n,+st.tipo):t==='menu'?L.t3:L.a1+' '+L.a2}
 // Tab
-function goTab(t){document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.t===t)));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));scrollTo(0,0);goS()}
+function goTab(t){document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.t===t)));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));title();scrollTo(0,0);dock()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>goTab(b.dataset.t));
 // Tasto indietro di Android: chiude le impostazioni, poi torna alla prima scheda, poi esce (false)
 window.appBack=()=>{if($('dlg').open){$('dlg').close();return true}if(sim!=null){sim=null;renderBuy();return true}if(!$('t-comprato').classList.contains('on')){goTab('comprato');return true}return false};
@@ -443,7 +442,7 @@ $('th').onclick=()=>$('dlg').showModal();$('dClose').onclick=()=>$('dlg').close(
 $('sLang').onchange=()=>{st.lang=$('sLang').value;save();applyLang()};
 $('sUnit').onchange=()=>{st.unit=$('sUnit').value;save();renderAll()};
 $('sTh').onchange=()=>{st.th=$('sTh').value;save();applyTheme()};
-const navH=()=>document.documentElement.style.setProperty('--navh',document.querySelector('nav').offsetHeight+'px');addEventListener('resize',navH);
+const navH=()=>document.documentElement.style.setProperty('--navh',document.querySelector('nav').offsetHeight+'px');addEventListener('resize',()=>{navH();dock()});
 function renderAll(){aim=true;renderHave();renderCanFilt();renderCan();renderPlan();renderStF();renderPills('menu',$('mFilt'),()=>{lim=50;renderMenu()});renderMenu()}
 function applyLang(){
   L=T[st.lang];document.documentElement.lang=L.lang;
@@ -452,5 +451,5 @@ function applyLang(){
   document.querySelectorAll('[data-al]').forEach(e=>e.setAttribute('aria-label',L[e.dataset.al]));
   opts('tipo',L.tipi.map((x,i)=>[i,x]),st.tipo);
   $('sLang').value=st.lang;opts('sUnit',[['oz',L.unitI],['g',L.unitM]],st.unit);opts('sTh',Object.entries(L.th),st.th);
-  $('goShop').textContent=L.goShop+' ↓';renderAll();navH()}
+  $('goShop').textContent=L.goShop;renderAll();title();navH()}
 applyTheme();applyLang();

@@ -100,7 +100,7 @@ public class MainActivity extends Activity {
         @SuppressWarnings("deprecation")
         public void setDark(boolean scuro) {
             runOnUiThread(() -> {
-                int sfondo = Color.parseColor(scuro ? "#14110e" : "#f6efe0");
+                int sfondo = Color.parseColor(scuro ? "#14181a" : "#eceeec");
                 root.setBackgroundColor(sfondo);
                 if (Build.VERSION.SDK_INT < 35) {
                     getWindow().setStatusBarColor(sfondo);

@@ -135,3 +135,29 @@ function icona(i){
   if(a)return `<svg viewBox="0 0 48 48" aria-hidden="true">${a[1](n)}</svg>`;
   const t=topOf[i],r=rng(i*31+7);
   return t&&SH[t[1]]?`<svg viewBox="-18 -18 36 36" aria-hidden="true">${SH[t[1]](r,t[2],t[3])}</svg>`:`<svg viewBox="0 0 48 48" aria-hidden="true">${VASO(t&&t[2]||'#c9a46a')}</svg>`}
+
+// La vaschetta piena vista dall'alto. Diventa un'immagine una volta sola e si riusa
+// Nella vaschetta ogni ingrediente ha il suo aspetto anche quando sulla pizza usa lo stesso disegno di altri
+const VT=[[/^colatura|^olio/,'icona'],[/^ragù/,'onde','#8a3a22','#c9724e'],[/^genovese/,'onde','#a8713f','#e2b884'],[/pulled/,'striscia','#9a5a36','#cf9a70'],[/kebab/,'fetta','#a06a42','#6d4226'],[/cotoletta/,'patata','#dc9a3e','#a86a20'],[/tartare/,'chunk','#a82c2c','#d8605a'],
+  [/baccalà/,'chunk','#f4ece0','#d5c6b0'],[/surimi/,'stick','#fbf3ee','#e0523c'],[/pesce spada/,'ham','#f1d9cc','#d9a893'],[/sgombro/,'alice','#4f6c80','#c9d6dc'],[/sardine/,'alice','#8d9aa3','#e3e9ec'],
+  [/spinaci/,'foglia','#2b6a30','#5f9c4c'],[/scarola/,'verde','#8fb551','#e3edb4'],[/cicoria/,'striscia','#4c8436','#b9d39a'],[/cavolo nero/,'foglia','#23443a','#5d8571'],[/bietole/,'verde','#2f7a3a','#f0e2e2'],[/insalata/,'verde','#79ac3f','#cfe59a'],
+  [/fagiol/,'perle','#b3572f','#7d3518'],[/sedano/,'spicchio','#bcd68a','#6f9f42'],[/finocchi$/,'cipolla','#dfe8c4','#9dba72'],[/verdure grigl/,'rondella','#5b3f28','#b88a4a'],[/^noci/,'chunk','#b98850','#7c5228'],[/^nocciole/,'palla','#c48a4e','#8a5526'],[/mandorle/,'foglia','#e2c08d','#a9793f'],[/pinoli/,'perle','#f1ddab','#c9a562'],
+  [/capperi/,'perle','#7d8f4a','#4a5a26'],[/crema di tartufo/,'onde','#5b4a3c','#a08a74'],[/mostarda/,'chunk','#e09a24','#f6cf6a'],[/^pere/,'fetta','#f3efc6','#a9b84c'],[/^mele/,'fetta','#fbf3d2','#c23a2c'],[/agrumi/,'rondella','#e9b820','#fbeb9a'],[/salvia/,'foglia','#8aa687','#c4d4bf'],[/prezzemolo/,'verde','#3f8a35','#8fc474'],[/rosmarino/,'alice','#4a6e4a','#8fb08a']];
+const _v=new Map();
+function vascaImg(i){
+  if(_v.has(i))return _v.get(i);
+  const n=B[i][0].toLowerCase(),t=VT.find(x=>x[0].test(n))||topOf[i],r=rng(i*13+5),k=t&&t[1],icx=ICX.find(x=>x[0].test(n));let s='',bg='#c9b48c';
+  const fondo=c=>{bg=c},g=(x,y,z,a,q)=>`<g transform="translate(${f1(x)},${f1(y)})rotate(${Math.round(a)})scale(${z})">${q}</g>`;
+  const onde=(c,l,o)=>{fondo(c);for(let j=0;j<6;j++)s+=S(`M${f1(-8+r()*18)},${f1(6+j*14)}q20,-9 42,0t48,-1`,l,3,`opacity="${o}"`)};
+  const sparsi=(m,z,f)=>{for(let j=0;j<m;j++){const x=(j*.754878%1)*118-4+(r()-.5)*8,y=(j*.56984%1)*86-4+(r()-.5)*8;s+=g(x,y,z,r()*360,f())}};
+  const file=(q,z,cx,ry)=>{for(let y=0;y<ry;y++)for(let x=0;x<cx;x++)s+=g((x+.5)*110/cx+(y%2?4:-4)-24*z+(r()-.5)*3,(y+.5)*78/ry-24*z+(r()-.5)*3,z,0,q)};
+  if(/^pomodoro \(|fichi/.test(n)&&k!=='fetta')onde('#c9341d','#ef6a4c',.55);
+  else if(k==='onde')onde(t[2],t[3],.6);
+  else if(k==='crema'||k==='salsa')onde(t[2]||'#f7e9bd',/^#(f|e)/.test(t[2])?'#b98f3e':'#ffffff',.32);
+  else if(k==='fiocchi'||k==='fili'){fondo('#d9ccb0');for(let j=0;j<30;j++){const x=(j*.754878%1)*116-3,y=(j*.56984%1)*84-3;s+=k==='fili'?S(`M${f1(x-14)},${f1(y)}q8,-11 14,0t14,0`,'#cfc09c',8)+S(`M${f1(x-14)},${f1(y-1)}q8,-11 14,0t14,0`,'#fffdf6',6):D(blob(x,y+2,11,r,.2),'#cbb993')+D(blob(x,y,10.5,r,.2),t[2])}}
+  else if(artOf[i]){fondo('#efe6d2');file(artOf[i].replace(/^<svg[^>]*>|<\/svg>$/g,''),/cott|cotta|crudo|affumicato|speck|bresaola/.test(n)&&!/provola/.test(n)?1.12:.9,3,3)}
+  else if(k&&SH[k]&&!(icx&&(k==='bits'&&!/tartufo/.test(n)||/carote/.test(n)))){fondo(t[3]||t[2]);s+='<rect width="110" height="78" fill="#000" opacity=".28"/>';sparsi(k==='bits'||k==='perle'?46:38,1.15,()=>SH[k](r,t[2],t[3]))}
+  else if(icx){fondo('#d8d2c4');file(icx[1](n),.9,3,/carote|aglio|uova|peperoncino/.test(n)?3:1)}
+  else{fondo('#e0d4ba');file(icona(i).replace(/^<svg[^>]*>|<\/svg>$/g,''),.8,3,2)}
+  const u='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 78" width="220" height="156" preserveAspectRatio="xMidYMid slice"><rect width="110" height="78" fill="${bg}"/>${s}</svg>`);
+  _v.set(i,u);return u}
