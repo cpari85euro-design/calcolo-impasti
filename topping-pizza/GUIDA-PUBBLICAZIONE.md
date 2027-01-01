@@ -25,8 +25,9 @@ Non serve Android Studio: basta caricare il file `.aab` dal browser.
 | App governative, finanziarie, salute | No |
 
 ## 4. Scheda dello store
-Italia: testi in `store/listing-it-IT.md`, grafica e 5 schermate in `store/it/`, icona `store/icon-512.png`.
+Italia: testi in `store/listing-it-IT.md`, grafica e 6 schermate in `store/it/`, icona `store/icon-512.png`. Il testo alternativo di ogni immagine è in fondo allo stesso file.
 Inglese (serve quando apri agli USA): `store/listing-en-US.md`, grafica e schermate direttamente in `store/`.
+Se cambiano ricette o aspetto dell'app, rifai le immagini con `node store/genera.js` e ricontrolla i numeri nei testi («Oltre 1.000», 48 e 43 gusti).
 
 ## 5. Test chiuso
 1. Test > Test chiuso > crea il canale e scegli Italia.
@@ -50,5 +51,5 @@ Per ogni aggiornamento aumenta `versionCode` in `app/build.gradle`.
 Per compilare una nuova versione copiali qui, accanto a questa guida, e toglili prima di condividere la cartella.
 
 ## File già pronti
-- `topping-pizza-2.0-PLAY.aab`: da caricare su Play.
-- `topping-pizza-2.0-PROVA.apk`: da installare sul telefono per provarla. Disinstallala prima di installare la versione da Play, perché la firma è diversa.
+- `topping-pizza-2.2-PLAY.aab`: da caricare su Play.
+- `topping-pizza-2.2-PROVA.apk`: da installare sul telefono per provarla. Disinstallala prima di installare la versione da Play, perché la firma è diversa.
